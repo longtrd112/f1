@@ -135,3 +135,44 @@ def upsert_result(cur: Any, row: dict) -> int:
         row,
     )
     return cur.fetchone()[0]
+
+
+def upsert_driver_number(cur: Any, row: dict) -> None:
+    # Natural key: (season_year, driver_number)
+    cur.execute(
+        """
+        INSERT INTO driver_number_map (season_year, driver_number, driver_id)
+        VALUES (%(season_year)s, %(driver_number)s, %(driver_id)s)
+        ON CONFLICT (season_year, driver_number) DO UPDATE SET
+            driver_id = EXCLUDED.driver_id
+        """,
+        row,
+    )
+
+
+def upsert_stint(cur: Any, row: dict) -> None:
+    # Natural key: (session_id, driver_id, stint_number)
+    cur.execute(
+        """
+        INSERT INTO stint (session_id, driver_id, stint_number, compound,
+                           lap_start, lap_end, tyre_age_at_start)
+        VALUES (%(session_id)s, %(driver_id)s, %(stint_number)s, %(compound)s,
+                %(lap_start)s, %(lap_end)s, %(tyre_age_at_start)s)
+        ON CONFLICT (session_id, driver_id, stint_number) DO UPDATE SET
+            compound = EXCLUDED.compound, lap_start = EXCLUDED.lap_start,
+            lap_end = EXCLUDED.lap_end,
+            tyre_age_at_start = EXCLUDED.tyre_age_at_start
+        """,
+        row,
+    )
+
+
+def set_session_openf1_key(cur: Any, session_id: int, openf1_session_key: int) -> None:
+    """
+    Backfill the OpenF1 session_key onto an existing session row,
+    so future runs can find it directly, and it's available for joins/debugging.
+    """
+    cur.execute(
+        "UPDATE session SET openf1_session_key = %s WHERE session_id = %s",
+        (openf1_session_key, session_id),
+    )
