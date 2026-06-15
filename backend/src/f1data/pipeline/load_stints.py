@@ -14,9 +14,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.src.f1data.load import upserts
-from backend.src.f1data.transform.identity import build_number_map
-from backend.src.f1data.transform.stints import stints_from_response
+from f1data.load import upserts
+from f1data.transform.identity import build_number_map
+from f1data.transform.stints import stints_from_response
 
 
 def _fetch_known_drivers(cur: Any) -> list[dict]:

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Iterator
 
-from backend.src.f1data.clients.base import BaseClient
+from f1data.clients.base import BaseClient
 
 JOLPICA_BASE = "https://api.jolpi.ca/ergast/f1"
 MAX_LIMIT = 100  # Jolpica's documented maximum page size

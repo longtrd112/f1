@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.src.f1data.load import upserts
-from backend.src.f1data.transform.results import race_meta_from_response, results_from_response
-from backend.src.f1data.transform.status import classify_status
+from f1data.load import upserts
+from f1data.transform.results import race_meta_from_response, results_from_response
+from f1data.transform.status import classify_status
 
 
 def load_results_payload(cur: Any, raw: dict, session_type: str = "race") -> dict:

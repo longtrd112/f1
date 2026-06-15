@@ -11,10 +11,10 @@ from __future__ import annotations
 import argparse
 import sys
 
-from backend.src.f1data.clients.jolpica import JolpicaClient
-from backend.src.f1data.config import Config
-from backend.src.f1data.db import connect, transaction
-from backend.src.f1data.pipeline.load_results import load_results_payload
+from f1data.clients.jolpica import JolpicaClient
+from f1data.config import Config
+from f1data.db import connect, transaction
+from f1data.pipeline.load_results import load_results_payload
 
 
 def _ingest_results(season: int, rnd: int) -> None:

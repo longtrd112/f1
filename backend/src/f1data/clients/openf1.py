@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.src.f1data.clients.base import BaseClient
+from f1data.clients.base import BaseClient
 
 OPENF1_BASE = "https://api.openf1.org/v1"
 

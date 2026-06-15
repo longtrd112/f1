@@ -11,7 +11,7 @@ stint's lap_start, double-counting a lap.
 """
 from __future__ import annotations
 
-import backend.src.f1data.transform.utils as utils
+import f1data.transform.utils as utils
 
 
 def stints_from_response(

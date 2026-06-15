@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.src.f1data.transform.results import (
+from f1data.transform.results import (
     parse_lap_time_ms,
     race_meta_from_response,
     results_from_response,

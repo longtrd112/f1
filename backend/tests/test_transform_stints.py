@@ -15,7 +15,8 @@ MAP = {33: 1}  # only number 33 maps (to driver_id 1)
 
 
 def test_resolves_and_counts_unresolved() -> None:
-    rows, unresolved = stints_from_response(RAW, session_id=10, number_to_driver_id=MAP)
+    rows, unresolved = stints_from_response(
+        RAW, session_id=10, number_to_driver_id=MAP)
     assert len(rows) == 2
     assert unresolved == 1
     assert all(r["session_id"] == 10 and r["driver_id"] == 1 for r in rows)

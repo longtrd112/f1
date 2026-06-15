@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-import backend.src.f1data.transform.utils as utils
+import f1data.transform.utils as utils
 
 __all__ = ["race_meta_from_response", "results_from_response"]
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.src.f1data.pipeline.load_results import load_results_payload
+from f1data.pipeline.load_results import load_results_payload
 
 SCHEMA = Path(__file__).parents[2] / "db" / "schema.sql"
 FIXTURE = Path(__file__).parent / "fixtures" / "jolpica_results_2021_9.json"
@@ -26,7 +26,8 @@ def _pg_to_sqlite(sql: str) -> str:
     sql = re.sub(r"\bNUMERIC\([0-9, ]+\)", "REAL", sql)
     sql = re.sub(r"\bTIMESTAMPTZ\b", "TEXT", sql)
     sql = sql.replace("DEFAULT now()", "DEFAULT CURRENT_TIMESTAMP")
-    sql = re.sub(r"ALTER TABLE session ADD CONSTRAINT.*?;", "", sql, flags=re.DOTALL)
+    sql = re.sub(r"ALTER TABLE session ADD CONSTRAINT.*?;",
+                 "", sql, flags=re.DOTALL)
     return sql
 
 
@@ -57,7 +58,8 @@ def db() -> sqlite3.Connection:
 
 
 def _counts(connection: sqlite3.Connection) -> dict[str, int]:
-    tables = ["race", "session", "result", "driver", "constructor", "status", "circuit", "season"]
+    tables = ["race", "session", "result", "driver",
+              "constructor", "status", "circuit", "season"]
     c = connection.cursor()
     return {t: c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
 
