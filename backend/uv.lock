@@ -77,7 +77,7 @@ wheels = [
 ]
 
 [[package]]
-name = "f1"
+name = "f1data"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

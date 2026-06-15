@@ -1,3 +1,0 @@
-"""Ingest a whole season: calendar first, then each session's data."""
-from __future__ import annotations
-# def ingest_season(conn, clients, year: int) -> None: ...
