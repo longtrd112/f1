@@ -1,8 +1,3 @@
-"""Central configuration. All environment access happens HERE, nowhere else.
-
-Reading env vars in one place (rather than scattered os.getenv calls) means the
-rest of the code takes plain arguments and stays testable.
-"""
 from __future__ import annotations
 
 import os

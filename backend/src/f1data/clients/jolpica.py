@@ -17,7 +17,7 @@ MAX_LIMIT = 100  # Jolpica's documented maximum page size
 
 class JolpicaClient(BaseClient):
     def __init__(self, **kwargs: Any) -> None:
-        super().__init__(JOLPICA_BASE, **kwargs)
+        super().__init__(base_url=JOLPICA_BASE, **kwargs)
 
     def get_results(self, season: int, rnd: int) -> dict:
         """
