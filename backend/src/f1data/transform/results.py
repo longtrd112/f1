@@ -9,22 +9,20 @@ Reference response shape: https://github.com/jolpica/jolpica-f1
 from __future__ import annotations
 
 import re
-from typing import Any
+
+import backend.src.f1data.transform.utils as utils
 
 __all__ = ["race_meta_from_response", "results_from_response"]
-
-# ---------------------------------------------------------------------------
-# Time parsing
-# ---------------------------------------------------------------------------
-# Jolpica gives the race total as ready-made millis, but FastestLap.Time only
-# has formatted text like "1:06.200" (m:ss.fff) or occasionally "58.372" (ss.fff).
-# The schema stores every duration as integer milliseconds, so we parse it here.
 
 _LAP_RE = re.compile(r"^(?:(\d+):)?(\d{1,2})\.(\d{1,3})$")
 
 
 def parse_lap_time_ms(text: str | None) -> int | None:
     """
+    Jolpica gives the race total as ready-made millis, but FastestLap.Time
+    only has formatted text like "1:06.200" (m:ss.fff) or occasionally "58.372" (ss.fff).
+    The schema stores every duration as integer milliseconds, so we parse it here.
+
     Returns None rather than raising on unparseable input, because upstream
     data is occasionally missing or malformed and one bad row.
     >>> parse_lap_time_ms('1:06.200')
@@ -46,24 +44,6 @@ def parse_lap_time_ms(text: str | None) -> int | None:
     return (minutes * 60 + seconds) * 1000 + millis
 
 
-def _to_int(value: Any) -> int | None:
-    if value is None or value == "":
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _to_float(value: Any) -> float | None:
-    if value is None or value == "":
-        return None
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
-
-
 def race_meta_from_response(raw_response: dict) -> list[dict]:
     """
     Pull race-level rows (season, round, name, circuit, date) from a results response.
@@ -76,8 +56,8 @@ def race_meta_from_response(raw_response: dict) -> list[dict]:
         circuit = race.get("Circuit", {})
         location = circuit.get("Location", {})
         out.append({
-            "season_year": _to_int(race.get("season")),
-            "round": _to_int(race.get("round")),
+            "season_year": utils.to_int(race.get("season")),
+            "round": utils.to_int(race.get("round")),
             "name": race.get("raceName"),
             "race_date": race.get("date") or None,
             "race_time": race.get("time") or None,
@@ -85,8 +65,8 @@ def race_meta_from_response(raw_response: dict) -> list[dict]:
             "circuit_name": circuit.get("circuitName"),
             "circuit_locality": location.get("locality"),
             "circuit_country": location.get("country"),
-            "circuit_lat": _to_float(location.get("lat")),
-            "circuit_lng": _to_float(location.get("long")),
+            "circuit_lat": utils.to_float(location.get("lat")),
+            "circuit_lng": utils.to_float(location.get("long")),
         })
     return out
 
@@ -102,8 +82,8 @@ def results_from_response(raw_response: dict) -> list[dict]:
     races = raw_response.get("MRData", {}).get("RaceTable", {}).get("Races", [])
     rows: list[dict] = []
     for race in races:
-        season = _to_int(race.get("season"))
-        rnd = _to_int(race.get("round"))
+        season = utils.to_int(race.get("season"))
+        rnd = utils.to_int(race.get("round"))
         for result in race.get("Results", []):
             driver = result.get("Driver", {})
             constructor = result.get("Constructor", {})
@@ -120,21 +100,21 @@ def results_from_response(raw_response: dict) -> list[dict]:
                 "constructor_ref": constructor.get("constructorId"),
                 "status_label": result.get("status"),
                 # result fields
-                "position": _to_int(result.get("position")),
+                "position": utils.to_int(result.get("position")),
                 "position_text": result.get("positionText"),
-                "grid": _to_int(result.get("grid")),
-                "laps": _to_int(result.get("laps")),
-                "points": _to_float(result.get("points")),
+                "grid": utils.to_int(result.get("grid")),
+                "laps": utils.to_int(result.get("laps")),
+                "points": utils.to_float(result.get("points")),
                 # fastest lap (all optional)
-                "fl_rank": _to_int((fastest_lap or {}).get("rank")) if fastest_lap else None,
-                "fl_lap": _to_int((fastest_lap or {}).get("lap")) if fastest_lap else None,
+                "fl_rank": utils.to_int((fastest_lap or {}).get("rank")) if fastest_lap else None,
+                "fl_lap": utils.to_int((fastest_lap or {}).get("lap")) if fastest_lap else None,
                 "fl_time_ms": parse_lap_time_ms(fastest_lap_time),
-                "fl_speed_kph": _to_float(fatest_lap_speed),
+                "fl_speed_kph": utils.to_float(fatest_lap_speed),
                 # driver/constructor detail for their dimension upserts
                 "_driver": {
                     "driver_ref": driver.get("driverId"),
                     "code": driver.get("code"),
-                    "permanent_no": _to_int(driver.get("permanentNumber")),
+                    "permanent_no": utils.to_int(driver.get("permanentNumber")),
                     "given_name": driver.get("givenName"),
                     "family_name": driver.get("familyName"),
                     "dob": driver.get("dateOfBirth") or None,
