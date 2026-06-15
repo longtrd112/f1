@@ -1,10 +1,7 @@
-"""Command-line entry point for ingestion.
-
-Usage:
-    uv run python -m f1data.cli ingest-results 2021 9      # one round
-    uv run python -m f1data.cli ingest-season 2024         # whole season
-
-Reads DATABASE_URL from the environment (see config.py / .env).
+"""
+Ingestion CLI:
+  - ingest-results: result of one race in a season
+  - ingest-season: all season result
 """
 from __future__ import annotations
 

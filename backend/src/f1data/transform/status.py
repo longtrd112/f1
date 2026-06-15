@@ -1,9 +1,9 @@
 """
-Classification rules:
-  - 'Finished' and '+N Lap(s)' are NOT DNFs — the driver was classified.
-  - 'Disqualified' is a DSQ (and also not a finish).
-  - Everything else (mechanical: 'Engine', 'Gearbox'; incident: 'Accident',
-    'Collision'; 'Retired'; 'Withdrew'; etc.) is a DNF.
+Classify a status label into {label, is_dnf, is_dsq}.
+
+- "Finished" and "+N Lap(s)" -> ok, not a DNF.
+- "Disqualified" -> DSQ (also not a DNF).
+- Everything else (Engine, Accident, Retired, Withdrew, etc.) -> DNF.
 """
 from __future__ import annotations
 
@@ -13,12 +13,10 @@ _PLUS_LAPS = re.compile(r"^\+\d+\s+Lap", re.IGNORECASE)
 
 
 def classify_status(label: str) -> dict:
-    """label -> {'label', 'is_dnf', 'is_dsq'}."""
     norm = (label or "").strip()
     low = norm.lower()
 
     is_dsq = low == "disqualified"
-    # A driver is "classified" (not a DNF) if they Finished or finished +N laps.
     classified = low == "finished" or bool(_PLUS_LAPS.match(norm))
     is_dnf = not classified and not is_dsq
 

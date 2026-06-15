@@ -168,10 +168,6 @@ def upsert_stint(cur: Any, row: dict) -> None:
 
 
 def set_session_openf1_key(cur: Any, session_id: int, openf1_session_key: int) -> None:
-    """
-    Backfill the OpenF1 session_key onto an existing session row,
-    so future runs can find it directly, and it's available for joins/debugging.
-    """
     cur.execute(
         "UPDATE session SET openf1_session_key = %s WHERE session_id = %s",
         (openf1_session_key, session_id),

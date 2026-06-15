@@ -1,14 +1,13 @@
 """
-Orchestrate loading OpenF1 tyre stints for one session into the DB.
+Load OpenF1 tyre stints for one session into the DB.
 
-Sequence per session:
-  1. Ensure the season's driver_number_map exists (build from OpenF1 /drivers
-     matched to our Jolpica-loaded driver dimension), upsert it.
-  2. transform stints, resolving driver_number -> driver_id via that map.
-  3. upsert stints; backfill the openf1_session_key onto the session row.
+Steps:
+  1. Build/upsert the season's driver_number_map (OpenF1 /drivers matched Jolpica-loaded driver dimension).
+  2. Transform stints, resolving driver_number -> driver_id.
+  3. Upsert stints; backfill openf1_session_key onto the session row.
 
-Assumes the Jolpica results for the season are already loaded (so drivers and
-the session row exist). Runs inside a caller-owned transaction.
+Assumes Jolpica results for the season are already loaded.
+Runs inside a caller-owned transaction.
 """
 from __future__ import annotations
 
@@ -44,8 +43,7 @@ def load_stints_for_session(
     openf1_drivers: list[dict],
     openf1_stints: list[dict],
 ) -> dict:
-    """Load one session's stints. Returns counts for logging."""
-    # 1. identity map for the season
+    """Returns {mapped_drivers, stints, unresolved_stints} counts."""
     known = _fetch_known_drivers(cur)
     map_rows = build_number_map(season_year, openf1_drivers, known)
     for row in map_rows:
@@ -53,10 +51,7 @@ def load_stints_for_session(
 
     number_to_driver = _fetch_number_map(cur, season_year)
 
-    # 2. transform + 3. load stints
-    rows, unresolved = stints_from_response(
-        openf1_stints, session_id, number_to_driver
-    )
+    rows, unresolved = stints_from_response(openf1_stints, session_id, number_to_driver)
     for row in rows:
         upserts.upsert_stint(cur, row)
 

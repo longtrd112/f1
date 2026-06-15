@@ -1,8 +1,8 @@
 """
-Orchestrate loading one Jolpica race-results payload into the DB.
-Sequences: transform -> dimension upserts -> structure upserts -> fact upserts,
+Load one Jolpica race-results payload into the DB.
+Order: transform -> dimension upserts -> structure upserts -> fact upserts,
 resolving natural keys to surrogate FKs along the way.
-Runs inside one transaction owned by the caller (so a race loads all-or-nothing).
+Runs inside one caller-owned transaction (race loads all-or-nothing).
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from f1data.transform.status import classify_status
 
 
 def load_results_payload(cur: Any, raw: dict, session_type: str = "race") -> dict:
-    """Load every race in a result payload. Returns counts for logging."""
+    """Load every race in a payload. Returns {races, results} counts."""
     meta_by_round = {
         (m["season_year"], m["round"]): m
         for m in race_meta_from_response(raw)
@@ -29,7 +29,6 @@ def load_results_payload(cur: Any, raw: dict, session_type: str = "race") -> dic
     for row in rows:
         key = (row["season_year"], row["round"])
 
-        # --- structure: season -> race -> session (once per race) ---
         if key not in race_session_cache:
             meta = meta_by_round[key]
             upserts.upsert_season(cur, meta["season_year"])
