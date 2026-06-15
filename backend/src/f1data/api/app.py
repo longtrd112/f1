@@ -1,0 +1,3 @@
+"""FastAPI application factory. Read-only: it never writes to the DB."""
+from __future__ import annotations
+# def create_app() -> FastAPI: ...

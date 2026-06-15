@@ -1,0 +1,3 @@
+"""OpenF1 stint JSON -> rows for the `stint` table."""
+from __future__ import annotations
+# def stints_from_session(raw: list[dict], resolve_driver) -> list[dict]: ...
