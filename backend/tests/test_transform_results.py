@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from f1data.transform.jolpica_results import (
-    parse_lap_time_ms,
     get_race_meta_from_response,
     get_race_results_from_response,
 )
+from f1data.transform.utils import parse_lap_time_ms
 
 FIXTURE = Path(__file__).parent / "fixtures" / "jolpica_results_2021_9.json"
 

@@ -45,3 +45,9 @@ class JolpicaClient(BaseClient):
     def get_season_results(self, season: int) -> Iterator[dict]:
         # One filtered query per page is far cheaper than one request per round.
         yield from self._paginate(f"/{season}/results.json")
+
+    def get_qualifying(self, season: int, rnd: int) -> dict:
+        return self.get_json(f"/{season}/{rnd}/qualifying.json", {"limit": self.MAX_LIMIT})
+
+    def get_season_qualifying(self, season: int):
+        yield from self._paginate(f"/{season}/qualifying.json")

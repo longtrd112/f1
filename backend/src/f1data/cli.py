@@ -29,6 +29,20 @@ def _ingest_results(season: int, rnd: int) -> None:
         connection.close()
 
 
+def _ingest_qualifying(season: int, rnd: int) -> None:
+    logging.info("Ingesting one round qualifying result")
+    cfg = Config.from_env()
+    conn = connect(cfg.database_url)
+    try:
+        with cl.JolpicaClient(backoff_base=cfg.backoff_base) as jc:
+            raw = jc.get_qualifying(season, rnd)
+        with transaction(conn) as cur:
+            stats = pl.load_jolpica_qualifying_payload(cur, raw)
+        print(f"Ingested Qualifying Season {season}, Round {rnd}: {stats}")
+    finally:
+        conn.close()
+
+
 def _ingest_season(season: int) -> None:
     logging.info("Ingesting a season's result")
     cfg = Config.from_env()
@@ -82,6 +96,13 @@ def main(argv: list[str] | None = None) -> int:
     p3.add_argument("season", type=int)
     p3.add_argument("round", type=int, nargs="?", default=None)
 
+    p5 = sub.add_parser("ingest-qualifying")
+    p5.add_argument("season", type=int)
+    p5.add_argument("round", type=int)
+
+    p6 = sub.add_parser("ingest-season-qualifying")
+    p6.add_argument("season", type=int)
+
     args = parser.parse_args(argv)
     if args.cmd == "ingest-results":
         _ingest_results(args.season, args.round)
@@ -91,8 +112,10 @@ def main(argv: list[str] | None = None) -> int:
         _ingest_tyres(args.season, rnd=None)
     elif args.cmd == "ingest-tyres":
         _ingest_tyres(args.season, args.round)
-    else:
-        raise ValueError(args.cmd)
+    elif args.cmd == "ingest-qualifying":
+        _ingest_qualifying(args.season, args.round)
+    elif args.cmd == "ingest-season-qualifying":
+        _ingest_season_qualifying(args.season)
     return 0
 
 

@@ -176,3 +176,26 @@ def set_session_openf1_key(
         "UPDATE session SET openf1_session_key = %s WHERE session_id = %s",
         (openf1_session_key, session_id),
     )
+
+
+def upsert_qualifying(cur: Any, row: dict) -> int:
+    """qualifying_result. Natural key: (session_id, driver_id). Expects
+    session_id, driver_id, constructor_id already resolved into the row."""
+    cur.execute(
+        """
+        INSERT INTO qualifying_result (
+            session_id, driver_id, constructor_id, position,
+            q1_time_ms, q2_time_ms, q3_time_ms)
+        VALUES (
+            %(session_id)s, %(driver_id)s, %(constructor_id)s, %(position)s,
+            %(q1_time_ms)s, %(q2_time_ms)s, %(q3_time_ms)s)
+        ON CONFLICT (session_id, driver_id) DO UPDATE SET
+            constructor_id = EXCLUDED.constructor_id,
+            position = EXCLUDED.position,
+            q1_time_ms = EXCLUDED.q1_time_ms, q2_time_ms = EXCLUDED.q2_time_ms,
+            q3_time_ms = EXCLUDED.q3_time_ms
+        RETURNING qualifying_id
+        """,
+        row,
+    )
+    return cur.fetchone()[0]
