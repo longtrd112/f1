@@ -10,6 +10,7 @@ dependencies = [
     "uvicorn>=0.32",        # ASGI server to run the API
     "python-dotenv>=1.2.2",
     "sqlalchemy>=2.0.51",
+    "ruff>=0.15.17",
 ]
 
 [dependency-groups]

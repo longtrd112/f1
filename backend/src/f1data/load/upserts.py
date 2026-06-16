@@ -28,8 +28,10 @@ def upsert_circuit(cursor: psycopg.Cursor, row: dict) -> int:
 def upsert_driver(cursor: psycopg.Cursor, row: dict) -> int:
     cursor.execute(
         """
-        INSERT INTO driver (driver_ref, code, permanent_no, given_name, family_name, dob, nationality)
-        VALUES (%(driver_ref)s, %(code)s, %(permanent_no)s, %(given_name)s, %(family_name)s, %(dob)s, %(nationality)s)
+        INSERT INTO driver (driver_ref, code, permanent_no, given_name, family_name,
+            dob, nationality)
+        VALUES (%(driver_ref)s, %(code)s, %(permanent_no)s, %(given_name)s, %(family_name)s,
+            %(dob)s, %(nationality)s)
         ON CONFLICT (driver_ref) DO UPDATE SET
             code = EXCLUDED.code, permanent_no = EXCLUDED.permanent_no,
             given_name = EXCLUDED.given_name, family_name = EXCLUDED.family_name,
@@ -167,7 +169,9 @@ def upsert_stint(cursor: psycopg.Cursor, row: dict) -> None:
     )
 
 
-def set_session_openf1_key(cursor: psycopg.Cursor, session_id: int, openf1_session_key: int) -> None:
+def set_session_openf1_key(
+    cursor: psycopg.Cursor, session_id: int, openf1_session_key: int
+) -> None:
     cursor.execute(
         "UPDATE session SET openf1_session_key = %s WHERE session_id = %s",
         (openf1_session_key, session_id),

@@ -2,7 +2,8 @@
 Load OpenF1 tyre stints for one session into the DB.
 
 Steps:
-  1. Build/upsert the season's driver_number_map (OpenF1 /drivers matched Jolpica-loaded driver dimension).
+  1. Build/upsert the season's driver_number_map
+     (OpenF1 /drivers matched Jolpica-loaded driver dimension).
   2. Transform stints, resolving driver_number -> driver_id.
   3. Upsert stints; backfill openf1_session_key onto the session row.
 

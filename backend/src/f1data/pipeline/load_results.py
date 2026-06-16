@@ -15,7 +15,9 @@ from f1data.transform.results import race_meta_from_response, results_from_respo
 from f1data.transform.status import classify_status
 
 
-def load_results_payload(cursor: psycopg.Cursor, jolpica_response: dict, session_type: str = "race") -> dict:
+def load_results_payload(
+    cursor: psycopg.Cursor, jolpica_response: dict, session_type: str = "race"
+) -> dict:
     """Load every race in a payload. Returns {races, results} counts."""
     logging.info(f"Loading Jolpica response, {session_type=}")
     meta_by_round = {

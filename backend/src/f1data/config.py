@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+
 from dotenv import load_dotenv
 
 
@@ -13,7 +14,7 @@ class Config:
     backoff_base: float
 
     @classmethod
-    def from_env(cls) -> "Config":
+    def from_env(cls) -> Config:
         load_dotenv()
         url = os.environ.get("DATABASE_URL")
         if not url:
