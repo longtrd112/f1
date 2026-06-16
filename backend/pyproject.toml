@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.115",       # read API (api/)
     "uvicorn>=0.32",        # ASGI server to run the API
     "python-dotenv>=1.2.2",
+    "sqlalchemy>=2.0.51",
 ]
 
 [dependency-groups]
