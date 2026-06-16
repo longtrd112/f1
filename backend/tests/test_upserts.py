@@ -14,7 +14,7 @@ import pytest
 
 from f1data.pipeline.load_results import load_results_payload
 
-SCHEMA = Path(__file__).parents[2] / "db" / "schema.sql"
+SCHEMA = Path(__file__).parents[1] / "db" / "schema.sql"
 FIXTURE = Path(__file__).parent / "fixtures" / "jolpica_results_2021_9.json"
 
 

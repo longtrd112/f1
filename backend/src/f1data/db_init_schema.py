@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 if __name__ == "__main__":
     load_dotenv()
     with open(
-        Path(__file__).parent.parent.parent.joinpath("db", "schema.sql"),
+        Path(__file__).parents[2].joinpath("db", "schema.sql"),
         encoding="utf-8"
     ) as f:
         sql = f.read()
