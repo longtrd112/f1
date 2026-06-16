@@ -14,16 +14,17 @@ from __future__ import annotations
 
 import logging
 
-import psycopg
+from sqlmodel import Session, select
 
 import f1data.transform as tf
 from f1data.load import upserts
+from f1data.models import tables
 
 __all__ = ["load_openf1_stints_for_session"]
 
 
 def load_openf1_stints_for_session(
-    cursor: psycopg.Cursor,
+    session: Session,
     *,
     season_year: int,
     jolpica_session_id: int,
@@ -32,23 +33,22 @@ def load_openf1_stints_for_session(
     openf1_stints: list[dict],
 ) -> dict:
     """Returns {mapped_drivers, stints, unresolved_stints} counts."""
-    jolpica_drivers = _fetch_known_jolpica_drivers(cursor)
+    jolpica_drivers = _fetch_known_jolpica_drivers(session)
     map_rows = tf.build_driver_number_map(
         season_year, openf1_drivers, jolpica_drivers
     )
     for row in map_rows:
-        upserts.upsert_driver_number(cursor, row)
+        upserts.upsert_driver_number(session, row)
 
-    driver_number_to_id = _fetch_driver_number_to_id(cursor, season_year)
+    driver_number_to_id = _fetch_driver_number_to_id(session, season_year)
 
     rows, unresolved = tf.get_stints_from_response(
         openf1_stints, jolpica_session_id, driver_number_to_id
     )
     for row in rows:
-        upserts.upsert_stint(cursor, row)
+        upserts.upsert_stint(session, row)
 
-    upserts.set_session_openf1_key(
-        cursor, jolpica_session_id, openf1_session_key)
+    upserts.set_session_openf1_key(session, jolpica_session_id, openf1_session_key)
 
     return {
         "mapped_drivers": len(map_rows),
@@ -57,23 +57,22 @@ def load_openf1_stints_for_session(
     }
 
 
-def _fetch_known_jolpica_drivers(cursor: psycopg.Cursor) -> list[dict]:
-    # Driver data loaded from Jolpica
+def _fetch_known_jolpica_drivers(session: Session) -> list[dict]:
+    # Driver data loaded from Jolpica. Use the ORM select over the Driver table.
     logging.info("> Fetching 'driver'")
-    cursor.execute(
-        "SELECT driver_id, code, given_name, family_name FROM driver"
-    )
+    drivers = session.exec(select(tables.Driver)).all()
     return [
-        {"driver_id": r[0], "code": r[1],
-            "given_name": r[2], "family_name": r[3]}
-        for r in cursor.fetchall()
+        {
+            "driver_id": d.driver_id, "code": d.code,
+            "given_name": d.given_name, "family_name": d.family_name
+        }
+        for d in drivers
     ]
 
 
-def _fetch_driver_number_to_id(cursor: psycopg.Cursor, season_year: int) -> dict[int, int]:
+def _fetch_driver_number_to_id(session: Session, season_year: int) -> dict[int, int]:
     logging.info("> Fetching 'driver_number_map'")
-    cursor.execute(
-        "SELECT driver_number, driver_id FROM driver_number_map WHERE season_year = %s",
-        (season_year,),
-    )
-    return {r[0]: r[1] for r in cursor.fetchall()}
+    statement = select(
+        tables.DriverNumberMap.driver_number, tables.DriverNumberMap.driver_id
+    ).where(tables.DriverNumberMap.season_year == season_year)
+    return {number: driver_id for number, driver_id in session.exec(statement).all()}

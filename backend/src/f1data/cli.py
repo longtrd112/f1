@@ -12,88 +12,88 @@ import sys
 import f1data.clients as cl
 import f1data.pipeline as pl
 from f1data.config import Config
-from f1data.db import connect, transaction
+from f1data.db import get_engine, transaction
 
 
 def _ingest_results(season: int, rnd: int) -> None:
     logging.info("Ingesting one round result")
     cfg = Config.from_env()
-    connection = connect(cfg.database_url)
+    engine = get_engine(cfg.database_url)
     try:
         with cl.JolpicaClient(backoff_base=cfg.backoff_base) as jc:
             raw = jc.get_results(season, rnd)
-        with transaction(connection) as cursor:
-            stats = pl.load_jolpica_results_payload(cursor, raw)
+        with transaction(engine) as session:
+            stats = pl.load_jolpica_results_payload(session, raw)
         logging.info(f"Ingested Season {season}, Round {rnd}: {stats}")
     finally:
-        connection.close()
+        engine.dispose()
 
 
 def _ingest_qualifying(season: int, rnd: int) -> None:
     logging.info("Ingesting one round qualifying result")
     cfg = Config.from_env()
-    conn = connect(cfg.database_url)
+    engine = get_engine(cfg.database_url)
     try:
         with cl.JolpicaClient(backoff_base=cfg.backoff_base) as jc:
             raw = jc.get_qualifying(season, rnd)
-        with transaction(conn) as cur:
-            stats = pl.load_jolpica_qualifying_payload(cur, raw)
+        with transaction(engine) as session:
+            stats = pl.load_jolpica_qualifying_payload(session, raw)
         logging.info(f"Ingested Qualifying Season {season}, Round {rnd}: {stats}")
     finally:
-        conn.close()
+        engine.dispose()
 
 
 def _ingest_season(season: int) -> None:
     logging.info("Ingesting a season's result")
     cfg = Config.from_env()
-    connection = connect(cfg.database_url)
+    engine = get_engine(cfg.database_url)
     try:
         with cl.JolpicaClient(backoff_base=cfg.backoff_base) as jc:
             total = {"races": 0, "results": 0}
             for page in jc.get_season_results(season):
-                with transaction(connection) as cursor:
-                    stats = pl.load_jolpica_results_payload(cursor, page)
+                with transaction(engine) as session:
+                    stats = pl.load_jolpica_results_payload(session, page)
                 total["races"] += stats["races"]
                 total["results"] += stats["results"]
             logging.info(f"Ingested Season {season}: {total}")
     finally:
-        connection.close()
+        engine.dispose()
 
 
 def _ingest_season_qualifying(season: int) -> None:
     logging.info("Ingesting a season's qualifying")
     cfg = Config.from_env()
-    connection = connect(cfg.database_url)
+    engine = get_engine(cfg.database_url)
     try:
         with cl.JolpicaClient(backoff_base=cfg.backoff_base) as jc:
             total = {"races": 0, "qualifying_results": 0}
             for page in jc.get_season_qualifying(season):
-                with transaction(connection) as cursor:
-                    stats = pl.load_jolpica_qualifying_payload(cursor, page)
+                with transaction(engine) as session:
+                    stats = pl.load_jolpica_qualifying_payload(session, page)
                 total["races"] += stats["races"]
                 total["qualifying_results"] += stats["qualifying_results"]
             logging.info(f"Ingested Season {season} qualifying: {total}")
     finally:
-        connection.close()
+        engine.dispose()
 
 
 def _ingest_tyres(season: int, rnd: int | None) -> None:
     logging.info(f"Ingesting tyre stints of Season {season} Round {rnd}")
     cfg = Config.from_env()
-    connection = connect(cfg.database_url)
+    engine = get_engine(cfg.database_url)
     try:
         with cl.OpenF1Client(backoff_base=cfg.backoff_base) as oc:
-            with transaction(connection) as cursor:
+            with transaction(engine) as session:
                 if rnd is None:
-                    stats = pl.ingest_tyres_for_season(cursor, oc, season)
+                    stats = pl.ingest_tyres_for_season(session, oc, season)
                     logging.info(f"[Tyres] Season {season}: {stats}")
                 else:
-                    stats = pl.ingest_tyres_for_race(cursor, oc, season, rnd)
+                    stats = pl.ingest_tyres_for_race(session, oc, season, rnd)
                     logging.info(
                         f"[Tyres] Season {season} Race {rnd}: {stats}"
                     )
     finally:
-        connection.close()
+        engine.dispose()
 
 
 def main(argv: list[str] | None = None) -> int:

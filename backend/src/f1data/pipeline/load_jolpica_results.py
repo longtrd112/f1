@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-import psycopg
+from sqlmodel import Session
 
 import f1data.transform as tf
 from f1data.load import upserts
@@ -17,7 +17,7 @@ __all__ = ["load_jolpica_results_payload"]
 
 
 def load_jolpica_results_payload(
-    cursor: psycopg.Cursor, jolpica_response: dict, session_type: str = "race"
+    session: Session, jolpica_response: dict, session_type: str = "race"
 ) -> dict:
     """Load every race in a payload. Returns {races, results} counts."""
     logging.info(f"Loading Jolpica response, {session_type=}")
@@ -37,34 +37,31 @@ def load_jolpica_results_payload(
 
         if key not in race_session_cache:
             meta = meta_by_round[key]
-            upserts.upsert_season(cursor, meta["season_year"])
-            circuit_id = upserts.upsert_circuit(cursor, meta)
+            upserts.upsert_season(session, meta["season_year"])
+            circuit_id = upserts.upsert_circuit(session, meta)
             race_id = upserts.upsert_race(
-                cursor, {**meta, "circuit_id": circuit_id}
+                session, {**meta, "circuit_id": circuit_id}
             )
-            session_id = upserts.upsert_session(cursor, race_id, session_type)
+            session_id = upserts.upsert_session(session, race_id, session_type)
             race_session_cache[key] = session_id
         session_id = race_session_cache[key]
 
-        driver_id = upserts.upsert_driver(cursor, row["_driver"])
+        driver_id = upserts.upsert_driver(session, row["_driver"])
         constructor_id = upserts.upsert_constructor(
-            cursor, row["_constructor"]
+            session, row["_constructor"]
         )
 
         label = row["status_label"]
         if label not in status_cache:
             status_cache[label] = upserts.upsert_status(
-                cursor, tf.classify_status(label)
+                session, tf.classify_status(label)
             )
         status_id = status_cache[label]
 
-        upserts.upsert_result(cursor, {
-            **row,
-            "session_id": session_id,
-            "driver_id": driver_id,
-            "constructor_id": constructor_id,
-            "status_id": status_id,
-        })
+        upserts.upsert_result(
+            session, row,
+            session_id=session_id, driver_id=driver_id, constructor_id=constructor_id, status_id=status_id
+        )
         n_results += 1
 
     return {"races": len(race_session_cache), "results": n_results}
