@@ -10,9 +10,11 @@ import logging
 import sys
 
 from f1data.clients.jolpica import JolpicaClient
+from f1data.clients.openf1 import OpenF1Client
 from f1data.config import Config
 from f1data.db import connect, transaction
 from f1data.pipeline.load_results import load_results_payload
+from f1data.pipeline.load_tyres import ingest_tyres_for_race
 
 
 def _ingest_results(season: int, rnd: int) -> None:
@@ -46,6 +48,19 @@ def _ingest_season(season: int) -> None:
         connection.close()
 
 
+def _ingest_tyres(season: int, rnd: int) -> None:
+    logging.info(f"Ingesting tyre stints of Season {season} Round {rnd}")
+    cfg = Config.from_env()
+    connection = connect(cfg.database_url)
+    try:
+        with OpenF1Client(backoff_base=cfg.backoff_base) as oc:
+            with transaction(connection) as cursor:
+                stats = ingest_tyres_for_race(cursor, oc, season, rnd)
+        print(f"Tyres {season} round {rnd}: {stats}")
+    finally:
+        connection.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="f1data")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -57,11 +72,22 @@ def main(argv: list[str] | None = None) -> int:
     p2 = sub.add_parser("ingest-season", help="Ingest one season's results")
     p2.add_argument("season", type=int)
 
+    p3 = sub.add_parser(
+        "ingest-tyres", help="ingest one round's tyre stints (2023+)"
+    )
+    p3.add_argument("season", type=int)
+    p3.add_argument("round", type=int)
+
     args = parser.parse_args(argv)
     if args.cmd == "ingest-results":
         _ingest_results(args.season, args.round)
+        _ingest_tyres(args.season, args.round)
     elif args.cmd == "ingest-season":
         _ingest_season(args.season)
+    elif args.cmd == "ingest-tyres":
+        _ingest_tyres(args.season, args.round)
+    else:
+        raise ValueError(args.cmd)
     return 0
 
 
