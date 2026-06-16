@@ -18,6 +18,8 @@ Thumbs.db
 .classpath
 .settings/
 *.iml
+.claude/
+.gemini/
 
 # Logs and databases
 *.log
