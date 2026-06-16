@@ -11,6 +11,7 @@ dependencies = [
     "python-dotenv>=1.2.2",
     "sqlalchemy>=2.0.51",
     "ruff>=0.15.17",
+    "sqlmodel>=0.0.38",
 ]
 
 [dependency-groups]
