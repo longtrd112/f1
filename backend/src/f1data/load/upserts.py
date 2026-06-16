@@ -178,10 +178,10 @@ def set_session_openf1_key(
     )
 
 
-def upsert_qualifying(cur: Any, row: dict) -> int:
+def upsert_qualifying(cursor: psycopg.Cursor, row: dict) -> int:
     """qualifying_result. Natural key: (session_id, driver_id). Expects
     session_id, driver_id, constructor_id already resolved into the row."""
-    cur.execute(
+    cursor.execute(
         """
         INSERT INTO qualifying_result (
             session_id, driver_id, constructor_id, position,
@@ -198,4 +198,4 @@ def upsert_qualifying(cur: Any, row: dict) -> int:
         """,
         row,
     )
-    return cur.fetchone()[0]
+    return cursor.fetchone()[0]

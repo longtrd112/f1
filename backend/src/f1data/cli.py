@@ -38,7 +38,7 @@ def _ingest_qualifying(season: int, rnd: int) -> None:
             raw = jc.get_qualifying(season, rnd)
         with transaction(conn) as cur:
             stats = pl.load_jolpica_qualifying_payload(cur, raw)
-        print(f"Ingested Qualifying Season {season}, Round {rnd}: {stats}")
+        logging.info(f"Ingested Qualifying Season {season}, Round {rnd}: {stats}")
     finally:
         conn.close()
 
@@ -56,6 +56,23 @@ def _ingest_season(season: int) -> None:
                 total["races"] += stats["races"]
                 total["results"] += stats["results"]
             logging.info(f"Ingested Season {season}: {total}")
+    finally:
+        connection.close()
+
+
+def _ingest_season_qualifying(season: int) -> None:
+    logging.info("Ingesting a season's qualifying")
+    cfg = Config.from_env()
+    connection = connect(cfg.database_url)
+    try:
+        with cl.JolpicaClient(backoff_base=cfg.backoff_base) as jc:
+            total = {"races": 0, "qualifying_results": 0}
+            for page in jc.get_season_qualifying(season):
+                with transaction(connection) as cursor:
+                    stats = pl.load_jolpica_qualifying_payload(cursor, page)
+                total["races"] += stats["races"]
+                total["qualifying_results"] += stats["qualifying_results"]
+            logging.info(f"Ingested Season {season} qualifying: {total}")
     finally:
         connection.close()
 
