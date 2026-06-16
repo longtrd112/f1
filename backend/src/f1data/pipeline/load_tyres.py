@@ -17,24 +17,7 @@ from f1data.clients.openf1 import OpenF1Client
 from f1data.pipeline.load_stints import load_stints_for_session
 from f1data.transform.sessions import has_openf1_data, resolve_session_key
 
-
-def _lookup_race(cursor: psycopg.Cursor, season_year: int, rnd: int) -> dict | None:
-    cursor.execute(
-        """
-        SELECT ra.race_id, ra.race_date, s.session_id
-        FROM race ra
-        JOIN session s ON s.race_id = ra.race_id AND s.session_type = 'race'
-        WHERE ra.season_year = %s AND ra.round = %s
-        """,
-        (season_year, rnd),
-    )
-    row = cursor.fetchone()
-    if row is None:
-        logging.warning(
-            f"Not found Race Season {season_year} Round {rnd} in db"
-        )
-        return None
-    return {"race_id": row[0], "race_date": row[1], "session_id": row[2]}
+__all__ = ["ingest_tyres_for_race", "ingest_tyres_for_season"]
 
 
 def ingest_tyres_for_race(
@@ -44,6 +27,8 @@ def ingest_tyres_for_race(
     rnd: int,
 ) -> dict:
     """Returns a status dict: either {'skipped': reason} or load counts."""
+    logging.info(f"Ingesting tyres for Season {season_year} Round {rnd}")
+
     if not has_openf1_data(season_year):
         return {"skipped": f"OpenF1 has no data before 2023 (got {season_year})"}
 
@@ -79,3 +64,62 @@ def ingest_tyres_for_race(
     )
     stats["session_key"] = session_key
     return stats
+
+
+def ingest_tyres_for_season(
+    cursor: psycopg.Cursor,
+    client: OpenF1Client,
+    season_year: int,
+) -> dict:
+    logging.info(f"Ingesting tyres for Season {season_year}")
+    rounds = get_upserted_rounds_in_season(cursor, season_year=season_year)
+    if not rounds:
+        err_msg = f"Not found any races for {season_year} in db"
+        logging.error(err_msg)
+        return {"skipped": err_msg}
+
+    season_stats = {}
+    for rnd in rounds:
+        rnd_stats = ingest_tyres_for_race(cursor, client, season_year, rnd)
+        if (skipped_reason := rnd_stats.get("skipped")) is not None:
+            season_stats.setdefault("skipped", {})[
+                f"Round {rnd}"] = skipped_reason
+        else:
+            for k, v in rnd_stats.items():
+                if k != "session_key":
+                    season_stats[k] = season_stats.get(k, 0) + v
+    return season_stats
+
+
+def _lookup_race(cursor: psycopg.Cursor, season_year: int, rnd: int) -> dict | None:
+    cursor.execute(
+        """
+        SELECT ra.race_id, ra.race_date, s.session_id
+        FROM race ra
+        JOIN session s ON s.race_id = ra.race_id AND s.session_type = 'race'
+        WHERE ra.season_year = %s AND ra.round = %s
+        """,
+        (season_year, rnd),
+    )
+    row = cursor.fetchone()
+    if row is None:
+        logging.warning(
+            f"Not found Race Season {season_year} Round {rnd} in db"
+        )
+        return None
+    return {"race_id": row[0], "race_date": row[1], "session_id": row[2]}
+
+
+def get_upserted_rounds_in_season(cursor: psycopg.Cursor, season_year: int) -> list[int]:
+    """Get list of upserted Jolpica race rounds in a season"""
+    cursor.execute(
+        """
+        SELECT ra.round
+        FROM race ra
+        JOIN session s ON s.race_id = ra.race_id AND s.session_type = 'race'
+        WHERE ra.season_year = %s
+        ORDER BY ra.round
+        """,
+        (season_year,),
+    )
+    return [r[0] for r in cursor.fetchall()]
