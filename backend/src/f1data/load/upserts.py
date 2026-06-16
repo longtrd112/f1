@@ -6,11 +6,11 @@ Load order matters (FK dependencies):
 """
 from __future__ import annotations
 
-from typing import Any
+import psycopg
 
 
-def upsert_circuit(cur: Any, row: dict) -> int:
-    cur.execute(
+def upsert_circuit(cursor: psycopg.Cursor, row: dict) -> int:
+    cursor.execute(
         """
         INSERT INTO circuit (circuit_ref, name, locality, country, lat, lng)
         VALUES (%(circuit_ref)s, %(circuit_name)s, %(circuit_locality)s,
@@ -22,11 +22,11 @@ def upsert_circuit(cur: Any, row: dict) -> int:
         """,
         row,
     )
-    return cur.fetchone()[0]
+    return cursor.fetchone()[0]
 
 
-def upsert_driver(cur: Any, row: dict) -> int:
-    cur.execute(
+def upsert_driver(cursor: psycopg.Cursor, row: dict) -> int:
+    cursor.execute(
         """
         INSERT INTO driver (driver_ref, code, permanent_no, given_name, family_name, dob, nationality)
         VALUES (%(driver_ref)s, %(code)s, %(permanent_no)s, %(given_name)s, %(family_name)s, %(dob)s, %(nationality)s)
@@ -38,11 +38,11 @@ def upsert_driver(cur: Any, row: dict) -> int:
         """,
         row,
     )
-    return cur.fetchone()[0]
+    return cursor.fetchone()[0]
 
 
-def upsert_constructor(cur: Any, row: dict) -> int:
-    cur.execute(
+def upsert_constructor(cursor: psycopg.Cursor, row: dict) -> int:
+    cursor.execute(
         """
         INSERT INTO constructor (constructor_ref, name, nationality)
         VALUES (%(constructor_ref)s, %(name)s, %(nationality)s)
@@ -52,12 +52,12 @@ def upsert_constructor(cur: Any, row: dict) -> int:
         """,
         row,
     )
-    return cur.fetchone()[0]
+    return cursor.fetchone()[0]
 
 
-def upsert_status(cur: Any, row: dict) -> int:
+def upsert_status(cursor: psycopg.Cursor, row: dict) -> int:
     # Natural key: label
-    cur.execute(
+    cursor.execute(
         """
         INSERT INTO status (label, is_dnf, is_dsq)
         VALUES (%(label)s, %(is_dnf)s, %(is_dsq)s)
@@ -67,23 +67,23 @@ def upsert_status(cur: Any, row: dict) -> int:
         """,
         row,
     )
-    return cur.fetchone()[0]
+    return cursor.fetchone()[0]
 
 
-def upsert_season(cur: Any, year: int) -> int:
-    cur.execute(
+def upsert_season(cursor: psycopg.Cursor, year: int) -> int:
+    cursor.execute(
         "INSERT INTO season (year) VALUES (%s) "
         "ON CONFLICT (year) DO NOTHING RETURNING year",
         (year,),
     )
     # ON CONFLICT DO NOTHING returns no row when it already exists, so fall back.
-    got = cur.fetchone()
+    got = cursor.fetchone()
     return got[0] if got else year
 
 
-def upsert_race(cur: Any, row: dict) -> int:
+def upsert_race(cursor: psycopg.Cursor, row: dict) -> int:
     # Natural key: (season_year, round)
-    cur.execute(
+    cursor.execute(
         """
         INSERT INTO race (season_year, round, name, circuit_id, race_date, race_time)
         VALUES (%(season_year)s, %(round)s, %(name)s, %(circuit_id)s, %(race_date)s, %(race_time)s)
@@ -94,12 +94,12 @@ def upsert_race(cur: Any, row: dict) -> int:
         """,
         row,
     )
-    return cur.fetchone()[0]
+    return cursor.fetchone()[0]
 
 
-def upsert_session(cur: Any, race_id: int, session_type: str) -> int:
+def upsert_session(cursor: psycopg.Cursor, race_id: int, session_type: str) -> int:
     # Natural key: (race_id, session_type)
-    cur.execute(
+    cursor.execute(
         """
         INSERT INTO session (race_id, session_type)
         VALUES (%s, %s)
@@ -109,12 +109,12 @@ def upsert_session(cur: Any, race_id: int, session_type: str) -> int:
         """,
         (race_id, session_type),
     )
-    return cur.fetchone()[0]
+    return cursor.fetchone()[0]
 
 
-def upsert_result(cur: Any, row: dict) -> int:
+def upsert_result(cursor: psycopg.Cursor, row: dict) -> int:
     # Natural key: (session_id, driver_id)
-    cur.execute(
+    cursor.execute(
         """
         INSERT INTO result (
             session_id, driver_id, constructor_id, position, position_text,
@@ -134,12 +134,12 @@ def upsert_result(cur: Any, row: dict) -> int:
         """,
         row,
     )
-    return cur.fetchone()[0]
+    return cursor.fetchone()[0]
 
 
-def upsert_driver_number(cur: Any, row: dict) -> None:
+def upsert_driver_number(cursor: psycopg.Cursor, row: dict) -> None:
     # Natural key: (season_year, driver_number)
-    cur.execute(
+    cursor.execute(
         """
         INSERT INTO driver_number_map (season_year, driver_number, driver_id)
         VALUES (%(season_year)s, %(driver_number)s, %(driver_id)s)
@@ -150,9 +150,9 @@ def upsert_driver_number(cur: Any, row: dict) -> None:
     )
 
 
-def upsert_stint(cur: Any, row: dict) -> None:
+def upsert_stint(cursor: psycopg.Cursor, row: dict) -> None:
     # Natural key: (session_id, driver_id, stint_number)
-    cur.execute(
+    cursor.execute(
         """
         INSERT INTO stint (session_id, driver_id, stint_number, compound,
                            lap_start, lap_end, tyre_age_at_start)
@@ -167,8 +167,8 @@ def upsert_stint(cur: Any, row: dict) -> None:
     )
 
 
-def set_session_openf1_key(cur: Any, session_id: int, openf1_session_key: int) -> None:
-    cur.execute(
+def set_session_openf1_key(cursor: psycopg.Cursor, session_id: int, openf1_session_key: int) -> None:
+    cursor.execute(
         "UPDATE session SET openf1_session_key = %s WHERE session_id = %s",
         (openf1_session_key, session_id),
     )

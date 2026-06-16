@@ -11,31 +11,39 @@ Runs inside a caller-owned transaction.
 """
 from __future__ import annotations
 
-from typing import Any
+import logging
+
+import psycopg
 
 from f1data.load import upserts
 from f1data.transform.identity import build_number_map
 from f1data.transform.stints import stints_from_response
 
 
-def _fetch_known_drivers(cur: Any) -> list[dict]:
-    cur.execute("SELECT driver_id, code, given_name, family_name FROM driver")
+def _fetch_known_drivers(cursor: psycopg.Cursor) -> list[dict]:
+    # Driver data loaded from Jolpica
+    logging.info("> Fetching 'driver'")
+    cursor.execute(
+        "SELECT driver_id, code, given_name, family_name FROM driver"
+    )
     return [
-        {"driver_id": r[0], "code": r[1], "given_name": r[2], "family_name": r[3]}
-        for r in cur.fetchall()
+        {"driver_id": r[0], "code": r[1],
+            "given_name": r[2], "family_name": r[3]}
+        for r in cursor.fetchall()
     ]
 
 
-def _fetch_number_map(cur: Any, season_year: int) -> dict[int, int]:
-    cur.execute(
+def _fetch_number_map(cursor: psycopg.Cursor, season_year: int) -> dict[int, int]:
+    logging.info("> Fetching 'driver_number_map'")
+    cursor.execute(
         "SELECT driver_number, driver_id FROM driver_number_map WHERE season_year = %s",
         (season_year,),
     )
-    return {r[0]: r[1] for r in cur.fetchall()}
+    return {r[0]: r[1] for r in cursor.fetchall()}
 
 
 def load_stints_for_session(
-    cur: Any,
+    cursor: psycopg.Cursor,
     *,
     season_year: int,
     session_id: int,
@@ -44,18 +52,19 @@ def load_stints_for_session(
     openf1_stints: list[dict],
 ) -> dict:
     """Returns {mapped_drivers, stints, unresolved_stints} counts."""
-    known = _fetch_known_drivers(cur)
+    known = _fetch_known_drivers(cursor)
     map_rows = build_number_map(season_year, openf1_drivers, known)
     for row in map_rows:
-        upserts.upsert_driver_number(cur, row)
+        upserts.upsert_driver_number(cursor, row)
 
-    number_to_driver = _fetch_number_map(cur, season_year)
+    number_to_driver = _fetch_number_map(cursor, season_year)
 
-    rows, unresolved = stints_from_response(openf1_stints, session_id, number_to_driver)
+    rows, unresolved = stints_from_response(
+        openf1_stints, session_id, number_to_driver)
     for row in rows:
-        upserts.upsert_stint(cur, row)
+        upserts.upsert_stint(cursor, row)
 
-    upserts.set_session_openf1_key(cur, session_id, openf1_session_key)
+    upserts.set_session_openf1_key(cursor, session_id, openf1_session_key)
 
     return {
         "mapped_drivers": len(map_rows),

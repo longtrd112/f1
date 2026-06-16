@@ -6,6 +6,7 @@ Ingestion CLI:
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 
 from f1data.clients.jolpica import JolpicaClient
@@ -15,32 +16,34 @@ from f1data.pipeline.load_results import load_results_payload
 
 
 def _ingest_results(season: int, rnd: int) -> None:
+    logging.info("Ingesting one round result")
     cfg = Config.from_env()
-    conn = connect(cfg.database_url)
+    connection = connect(cfg.database_url)
     try:
         with JolpicaClient(backoff_base=cfg.backoff_base) as jc:
             raw = jc.get_results(season, rnd)
-        with transaction(conn) as cur:
-            stats = load_results_payload(cur, raw)
-        print(f"ingested {season} round {rnd}: {stats}")
+        with transaction(connection) as cursor:
+            stats = load_results_payload(cursor, raw)
+        print(f"Ingested Season {season}, Round {rnd}: {stats}")
     finally:
-        conn.close()
+        connection.close()
 
 
 def _ingest_season(season: int) -> None:
+    logging.info("Ingesting a season's result")
     cfg = Config.from_env()
-    conn = connect(cfg.database_url)
+    connection = connect(cfg.database_url)
     try:
         with JolpicaClient(backoff_base=cfg.backoff_base) as jc:
             total = {"races": 0, "results": 0}
             for page in jc.get_season_results(season):
-                with transaction(conn) as cur:
-                    stats = load_results_payload(cur, page)
+                with transaction(connection) as cursor:
+                    stats = load_results_payload(cursor, page)
                 total["races"] += stats["races"]
                 total["results"] += stats["results"]
-            print(f"ingested season {season}: {total}")
+            print(f"Ingested Season {season}: {total}")
     finally:
-        conn.close()
+        connection.close()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -63,4 +66,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S"
+    )
     sys.exit(main())

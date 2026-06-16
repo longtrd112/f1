@@ -8,6 +8,7 @@ NOte: Time and FastestLap are ABSENT for retirements -> treat as optional.
 """
 from __future__ import annotations
 
+import logging
 import re
 
 import f1data.transform.utils as utils
@@ -43,9 +44,11 @@ def parse_lap_time_ms(text: str | None) -> int | None:
     return (minutes * 60 + seconds) * 1000 + millis
 
 
-def race_meta_from_response(raw_response: dict) -> list[dict]:
+def race_meta_from_response(jolpica_response: dict) -> list[dict]:
     """One dict per race: season, round, name, date, and flattened circuit."""
-    races = raw_response.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+    logging.info("Extracting race metadata")
+    races = jolpica_response.get("MRData", {}).get(
+        "RaceTable", {}).get("Races", [])
     out: list[dict] = []
     for race in races:
         circuit = race.get("Circuit", {})
@@ -66,27 +69,33 @@ def race_meta_from_response(raw_response: dict) -> list[dict]:
     return out
 
 
-def results_from_response(raw_response: dict) -> list[dict]:
+def results_from_response(jolpica_response: dict) -> list[dict]:
     """
     Flatten every Result across every race into row dicts.
 
     Each row carries natural keys (season_year, round, driver_ref, constructor_ref, status_label),
     surrogate ids are assigned at load time.
     """
-    races = raw_response.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+    races = jolpica_response.get("MRData", {}).get(
+        "RaceTable", {}).get("Races", [])
     rows: list[dict] = []
+    logging.info(f"Extracting {len(races)} races")
     for race in races:
         season = utils.to_int(race.get("season"))
         rnd = utils.to_int(race.get("round"))
-        for result in race.get("Results", []):
+        results = race.get("Results", [])
+        logging.info(f"> Season {season}, Round {rnd}: {len(results)} results")
+        for result in results:
             driver = result.get("Driver", {})
             constructor = result.get("Constructor", {})
             fastest_lap = result.get("FastestLap")  # absent on DNFs
             fastest_lap_time = (
-                (fastest_lap or {}).get("Time", {}).get("time") if fastest_lap else None
+                (fastest_lap or {}).get("Time", {}).get(
+                    "time") if fastest_lap else None
             )
             fastest_lap_speed = (
-                (fastest_lap or {}).get("AverageSpeed", {}).get("speed") if fastest_lap else None
+                (fastest_lap or {}).get("AverageSpeed", {}).get(
+                    "speed") if fastest_lap else None
             )
             rows.append({
                 "season_year": season,
