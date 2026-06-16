@@ -9,12 +9,10 @@ import argparse
 import logging
 import sys
 
-from f1data.clients.jolpica import JolpicaClient
-from f1data.clients.openf1 import OpenF1Client
+import f1data.clients as cl
+import f1data.pipeline as pl
 from f1data.config import Config
 from f1data.db import connect, transaction
-from f1data.pipeline.load_results import load_results_payload
-from f1data.pipeline.load_tyres import ingest_tyres_for_race, ingest_tyres_for_season
 
 
 def _ingest_results(season: int, rnd: int) -> None:
@@ -22,11 +20,11 @@ def _ingest_results(season: int, rnd: int) -> None:
     cfg = Config.from_env()
     connection = connect(cfg.database_url)
     try:
-        with JolpicaClient(backoff_base=cfg.backoff_base) as jc:
+        with cl.JolpicaClient(backoff_base=cfg.backoff_base) as jc:
             raw = jc.get_results(season, rnd)
         with transaction(connection) as cursor:
-            stats = load_results_payload(cursor, raw)
-        print(f"Ingested Season {season}, Round {rnd}: {stats}")
+            stats = pl.load_jolpica_results_payload(cursor, raw)
+        logging.info(f"Ingested Season {season}, Round {rnd}: {stats}")
     finally:
         connection.close()
 
@@ -36,14 +34,14 @@ def _ingest_season(season: int) -> None:
     cfg = Config.from_env()
     connection = connect(cfg.database_url)
     try:
-        with JolpicaClient(backoff_base=cfg.backoff_base) as jc:
+        with cl.JolpicaClient(backoff_base=cfg.backoff_base) as jc:
             total = {"races": 0, "results": 0}
             for page in jc.get_season_results(season):
                 with transaction(connection) as cursor:
-                    stats = load_results_payload(cursor, page)
+                    stats = pl.load_jolpica_results_payload(cursor, page)
                 total["races"] += stats["races"]
                 total["results"] += stats["results"]
-            print(f"Ingested Season {season}: {total}")
+            logging.info(f"Ingested Season {season}: {total}")
     finally:
         connection.close()
 
@@ -53,13 +51,13 @@ def _ingest_tyres(season: int, rnd: int | None) -> None:
     cfg = Config.from_env()
     connection = connect(cfg.database_url)
     try:
-        with OpenF1Client(backoff_base=cfg.backoff_base) as oc:
+        with cl.OpenF1Client(backoff_base=cfg.backoff_base) as oc:
             with transaction(connection) as cursor:
                 if rnd is None:
-                    stats = ingest_tyres_for_season(cursor, oc, season)
+                    stats = pl.ingest_tyres_for_season(cursor, oc, season)
                     logging.info(f"[Tyres] Season {season}: {stats}")
                 else:
-                    stats = ingest_tyres_for_race(cursor, oc, season, rnd)
+                    stats = pl.ingest_tyres_for_race(cursor, oc, season, rnd)
                     logging.info(
                         f"[Tyres] Season {season} Race {rnd}: {stats}"
                     )

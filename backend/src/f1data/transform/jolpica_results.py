@@ -13,7 +13,7 @@ import re
 
 import f1data.transform.utils as utils
 
-__all__ = ["race_meta_from_response", "results_from_response"]
+__all__ = ["get_race_meta_from_response", "get_race_results_from_response"]
 
 _LAP_RE = re.compile(r"^(?:(\d+):)?(\d{1,2})\.(\d{1,3})$")
 
@@ -44,7 +44,7 @@ def parse_lap_time_ms(text: str | None) -> int | None:
     return (minutes * 60 + seconds) * 1000 + millis
 
 
-def race_meta_from_response(jolpica_response: dict) -> list[dict]:
+def get_race_meta_from_response(jolpica_response: dict) -> list[dict]:
     """One dict per race: season, round, name, date, and flattened circuit."""
     logging.info("Extracting race metadata")
     races = jolpica_response.get("MRData", {}).get(
@@ -69,7 +69,7 @@ def race_meta_from_response(jolpica_response: dict) -> list[dict]:
     return out
 
 
-def results_from_response(jolpica_response: dict) -> list[dict]:
+def get_race_results_from_response(jolpica_response: dict) -> list[dict]:
     """
     Flatten every Result across every race into row dicts.
 

@@ -14,25 +14,27 @@ import logging
 
 import f1data.transform.utils as utils
 
+__all__ = ["get_stints_from_response"]
 
-def stints_from_response(
+
+def get_stints_from_response(
     openf1_response: list[dict],
-    session_id: int,
-    number_to_driver_id: dict[int, int],
+    jolpica_session_id: int,
+    driver_number_to_id: dict[int, int],
 ) -> tuple[list[dict], int]:
     """Returns (rows, unresolved_count)."""
     logging.info("Extracting stints")
     rows: list[dict] = []
     unresolved = 0
     for stint in openf1_response:
-        number = utils.to_int(stint.get("driver_number"))
-        driver_id = number_to_driver_id.get(
-            number) if number is not None else None
+        driver_number = utils.to_int(stint.get("driver_number"))
+        driver_id = driver_number_to_id.get(
+            driver_number) if driver_number is not None else None
         if driver_id is None:
             unresolved += 1
             continue
         rows.append({
-            "session_id": session_id,
+            "session_id": jolpica_session_id,
             "driver_id": driver_id,
             "stint_number": utils.to_int(stint.get("stint_number")),
             "compound": stint.get("compound"),

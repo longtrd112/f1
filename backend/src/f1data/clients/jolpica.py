@@ -11,29 +11,33 @@ from typing import Any
 
 from f1data.clients.base import BaseClient
 
-JOLPICA_BASE = "https://api.jolpi.ca/ergast/f1"
-MAX_LIMIT = 100  # Jolpica's documented maximum page size
+__all__ = ["JolpicaClient"]
 
 
 class JolpicaClient(BaseClient):
+    JOLPICA_BASE = "https://api.jolpi.ca/ergast/f1"
+    MAX_LIMIT = 100  # Jolpica's documented maximum page size
+
     def __init__(self, **kwargs: Any) -> None:
-        super().__init__(base_url=JOLPICA_BASE, **kwargs)
+        super().__init__(base_url=self.JOLPICA_BASE, **kwargs)
 
     def get_results(self, season: int, rnd: int) -> dict:
         # A race has <=33 drivers (22 main + up to 11 academy), so one page fits well.
-        return self.get_json(f"/{season}/{rnd}/results.json", {"limit": MAX_LIMIT})
+        return self.get_json(f"/{season}/{rnd}/results.json", {"limit": self.MAX_LIMIT})
 
     def get_season_schedule(self, season: int) -> dict:
-        return self.get_json(f"/{season}/races.json", {"limit": MAX_LIMIT})
+        return self.get_json(f"/{season}/races.json", {"limit": self.MAX_LIMIT})
 
     def _paginate(self, path: str) -> Iterator[dict]:
         offset = 0
         while True:
-            page = self.get_json(path, {"limit": MAX_LIMIT, "offset": offset})
+            page = self.get_json(
+                path, {"limit": self.MAX_LIMIT, "offset": offset}
+            )
             yield page
             mr = page.get("MRData", {})
             total = int(mr.get("total", 0))
-            limit = int(mr.get("limit", MAX_LIMIT))
+            limit = int(mr.get("limit", self.MAX_LIMIT))
             offset += limit
             if offset >= total:
                 break

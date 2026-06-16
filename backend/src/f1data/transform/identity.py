@@ -6,15 +6,16 @@ Fallback: (first_name, last_name) match when the code is missing.
 """
 from __future__ import annotations
 
+__all__ = ["build_driver_number_map"]
 
-def build_number_map(
+
+def build_driver_number_map(
     season_year: int,
     openf1_drivers: list[dict],
     jolpica_drivers: list[dict],
 ) -> list[dict]:
     """
     Produce unique {season_year, driver_number, driver_id} rows.
-
     Only includes OpenF1 drivers that match a Jolpica driver.
     """
     jolpica_driver_code_to_id: dict[str, int] = {}
@@ -37,8 +38,12 @@ def build_number_map(
         if openf1_driver_code and openf1_driver_code in jolpica_driver_code_to_id:
             driver_id = jolpica_driver_code_to_id[openf1_driver_code]
         else:
-            key = (_norm(driver.get("first_name")), _norm(driver.get("last_name")))
-            driver_id = jolpica_driver_name_to_id.get(key)  # fallback to first + last name
+            # fallback to first + last name
+            key = (
+                _norm(driver.get("first_name")),
+                _norm(driver.get("last_name"))
+            )
+            driver_id = jolpica_driver_name_to_id.get(key)
 
         if driver_id is not None:
             rows.append({

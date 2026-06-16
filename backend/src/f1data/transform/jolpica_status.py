@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 
+__all__ = ["classify_status"]
+
 _PLUS_LAPS = re.compile(r"^\+\d+\s+Lap", re.IGNORECASE)
 
 

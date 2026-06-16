@@ -13,9 +13,9 @@ import logging
 
 import psycopg
 
+import f1data.transform as tf
 from f1data.clients.openf1 import OpenF1Client
-from f1data.pipeline.load_stints import load_stints_for_session
-from f1data.transform.sessions import has_openf1_data, resolve_session_key
+from f1data.pipeline.load_openf1_stints import load_openf1_stints_for_session
 
 __all__ = ["ingest_tyres_for_race", "ingest_tyres_for_season"]
 
@@ -29,7 +29,7 @@ def ingest_tyres_for_race(
     """Returns a status dict: either {'skipped': reason} or load counts."""
     logging.info(f"Ingesting tyres for Season {season_year} Round {rnd}")
 
-    if not has_openf1_data(season_year):
+    if not tf.has_openf1_data(season_year):
         return {"skipped": f"OpenF1 has no data before 2023 (got {season_year})"}
 
     race = _lookup_race(cursor, season_year, rnd)
@@ -45,7 +45,7 @@ def ingest_tyres_for_race(
         race_date, "isoformat") else str(race_date)
 
     sessions = client.get_sessions(year=season_year, session_name="Race")
-    session_key = resolve_session_key(
+    session_key = tf.get_resolved_session_key(
         race_date_str, sessions, session_name="Race"
     )
     if session_key is None:
@@ -54,10 +54,10 @@ def ingest_tyres_for_race(
     drivers = client.get_drivers(session_key)
     stints = client.get_stints(session_key)
 
-    stats = load_stints_for_session(
+    stats = load_openf1_stints_for_session(
         cursor,
         season_year=season_year,
-        session_id=race["session_id"],
+        jolpica_session_id=race["session_id"],
         openf1_session_key=session_key,
         openf1_drivers=drivers,
         openf1_stints=stints,

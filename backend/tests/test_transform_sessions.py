@@ -1,9 +1,9 @@
 """Tests for transform/sessions.py — the Jolpica<->OpenF1 session resolver."""
 from __future__ import annotations
 
-from f1data.transform.sessions import (
+from f1data.transform.openf1_sessions import (
     has_openf1_data,
-    resolve_session_key,
+    get_resolved_session_key,
 )
 
 SESSIONS = [
@@ -17,20 +17,20 @@ SESSIONS = [
 
 
 def test_matches_race_by_date() -> None:
-    assert resolve_session_key("2024-07-28", SESSIONS) == 9110
+    assert get_resolved_session_key("2024-07-28", SESSIONS) == 9110
 
 
 def test_no_match_wrong_date() -> None:
-    assert resolve_session_key("2024-08-01", SESSIONS) is None
+    assert get_resolved_session_key("2024-08-01", SESSIONS) is None
 
 
 def test_no_match_missing_date() -> None:
-    assert resolve_session_key(None, SESSIONS) is None
+    assert get_resolved_session_key(None, SESSIONS) is None
 
 
 def test_picks_correct_session_name() -> None:
     # asking for Qualifying on its date returns the quali key, not the race
-    assert resolve_session_key(
+    assert get_resolved_session_key(
         "2024-07-27", SESSIONS, session_name="Qualifying") == 9105
 
 
@@ -41,7 +41,7 @@ def test_ambiguous_returns_none() -> None:
         {"session_key": 2, "session_name": "Race",
             "date_start": "2024-07-28T16:00:00+00:00"},
     ]
-    assert resolve_session_key("2024-07-28", dupes) is None
+    assert get_resolved_session_key("2024-07-28", dupes) is None
 
 
 def test_openf1_year_guard() -> None:

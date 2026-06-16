@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from f1data.pipeline.load_results import load_results_payload
+from f1data.pipeline.load_jolpica_results import load_jolpica_results_payload
 
 SCHEMA = Path(__file__).parents[1] / "db" / "schema.sql"
 FIXTURE = Path(__file__).parent / "fixtures" / "jolpica_results_2021_9.json"
@@ -66,7 +66,7 @@ def _counts(connection: sqlite3.Connection) -> dict[str, int]:
 
 def test_first_load_creates_rows(db: sqlite3.Connection):
     raw_response = json.loads(FIXTURE.read_text())
-    result = load_results_payload(_Cur(db.cursor()), raw_response)
+    result = load_jolpica_results_payload(_Cur(db.cursor()), raw_response)
     db.commit()
     assert result == {"races": 1, "results": 3}
     count = _counts(db)
@@ -78,10 +78,10 @@ def test_first_load_creates_rows(db: sqlite3.Connection):
 
 def test_second_load_is_idempotent(db: sqlite3.Connection):
     raw_response = json.loads(FIXTURE.read_text())
-    load_results_payload(_Cur(db.cursor()), raw_response)
+    load_jolpica_results_payload(_Cur(db.cursor()), raw_response)
     db.commit()
     before = _counts(db)
-    load_results_payload(_Cur(db.cursor()), raw_response)
+    load_jolpica_results_payload(_Cur(db.cursor()), raw_response)
     db.commit()
     after = _counts(db)
     assert before == after  # nothing duplicated on re-run
@@ -89,7 +89,7 @@ def test_second_load_is_idempotent(db: sqlite3.Connection):
 
 def test_fk_resolution_and_dnf(db: sqlite3.Connection):
     raw_response = json.loads(FIXTURE.read_text())
-    load_results_payload(_Cur(db.cursor()), raw_response)
+    load_jolpica_results_payload(_Cur(db.cursor()), raw_response)
     db.commit()
     c = db.cursor()
     winner = c.execute("""

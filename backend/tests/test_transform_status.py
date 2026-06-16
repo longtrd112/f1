@@ -1,7 +1,7 @@
 """Tests for transform/status.py — DNF/DSQ classification from labels."""
 from __future__ import annotations
 
-from f1data.transform.status import classify_status
+from f1data.transform.jolpica_status import classify_status
 
 
 def test_finished_is_not_dnf():

@@ -10,21 +10,22 @@ import logging
 
 import psycopg
 
+import f1data.transform as tf
 from f1data.load import upserts
-from f1data.transform.results import race_meta_from_response, results_from_response
-from f1data.transform.status import classify_status
+
+__all__ = ["load_jolpica_results_payload"]
 
 
-def load_results_payload(
+def load_jolpica_results_payload(
     cursor: psycopg.Cursor, jolpica_response: dict, session_type: str = "race"
 ) -> dict:
     """Load every race in a payload. Returns {races, results} counts."""
     logging.info(f"Loading Jolpica response, {session_type=}")
     meta_by_round = {
         (m["season_year"], m["round"]): m
-        for m in race_meta_from_response(jolpica_response)
+        for m in tf.get_race_meta_from_response(jolpica_response)
     }
-    rows = results_from_response(jolpica_response)
+    rows = tf.get_race_results_from_response(jolpica_response)
 
     # Cache surrogate ids within this payload to avoid redundant upserts.
     status_cache: dict[str, int] = {}
@@ -53,7 +54,7 @@ def load_results_payload(
         label = row["status_label"]
         if label not in status_cache:
             status_cache[label] = upserts.upsert_status(
-                cursor, classify_status(label)
+                cursor, tf.classify_status(label)
             )
         status_id = status_cache[label]
 

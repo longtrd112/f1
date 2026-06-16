@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from f1data.transform.results import (
+from f1data.transform.jolpica_results import (
     parse_lap_time_ms,
-    race_meta_from_response,
-    results_from_response,
+    get_race_meta_from_response,
+    get_race_results_from_response,
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "jolpica_results_2021_9.json"
@@ -43,7 +43,7 @@ def test_parse_none_and_garbage() -> None:
 # --- race meta -------------------------------------------------------------
 
 def test_race_meta(sample_result) -> None:
-    races = race_meta_from_response(sample_result)
+    races = get_race_meta_from_response(sample_result)
     assert len(races) == 1
     r = races[0]
     assert r["season_year"] == 2021
@@ -57,7 +57,7 @@ def test_race_meta(sample_result) -> None:
 # --- results ---------------------------------------------------------------
 
 def test_results_count_and_winner(sample_result) -> None:
-    rows = results_from_response(sample_result)
+    rows = get_race_results_from_response(sample_result)
     assert len(rows) == 3
     win = rows[0]
     assert win["driver_ref"] == "max_verstappen"
@@ -70,7 +70,7 @@ def test_results_count_and_winner(sample_result) -> None:
 
 
 def test_dnf_row_has_no_optional_fields(sample_result) -> None:
-    rows = results_from_response(sample_result)
+    rows = get_race_results_from_response(sample_result)
     dnf = rows[2]                               # Ricciardo, Accident
     assert dnf["driver_ref"] == "ricciardo"
     assert dnf["position_text"] == "R"

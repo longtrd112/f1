@@ -11,6 +11,8 @@ from datetime import datetime
 
 import logging
 
+__all__ = ["has_openf1_data", "get_resolved_session_key"]
+
 OPENF1_FIRST_YEAR = 2023
 
 
@@ -33,7 +35,7 @@ def parse_date(s: str | None) -> str | None:
     return None
 
 
-def resolve_session_key(
+def get_resolved_session_key(
     race_date: str | None,
     openf1_sessions: list[dict],
     *,

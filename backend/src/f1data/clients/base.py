@@ -50,7 +50,7 @@ class BaseClient:
         self.backoff_base = backoff_base
         self._client = client or httpx.Client(
             timeout=timeout,
-            headers={"User-Agent": "f1data/0.1.0 (personal project)"},
+            headers={"User-Agent": "f1data/0.1.0"},
         )
 
     def close(self) -> None:
@@ -73,7 +73,9 @@ class BaseClient:
             except httpx.RequestError as exc:
                 attempt += 1
                 if attempt > self.max_retries:
-                    raise HTTPError(f"network error after {attempt} tries: {exc}") from exc
+                    raise HTTPError(
+                        f"Network error after {attempt} tries: {exc}"
+                    ) from exc
                 time.sleep(self._backoff(attempt))
                 continue
 

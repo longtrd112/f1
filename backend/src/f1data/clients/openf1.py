@@ -11,12 +11,14 @@ from typing import Any
 
 from f1data.clients.base import BaseClient
 
-OPENF1_BASE = "https://api.openf1.org/v1"
+__all__ = ["OpenF1Client"]
 
 
 class OpenF1Client(BaseClient):
+    OPENF1_BASE = "https://api.openf1.org/v1"
+
     def __init__(self, **kwargs: Any) -> None:
-        super().__init__(base_url=OPENF1_BASE, **kwargs)
+        super().__init__(base_url=self.OPENF1_BASE, **kwargs)
 
     def get_json_list(self, path: str, params: dict | None = None) -> list[dict]:
         result = self.get_json(path, params)
