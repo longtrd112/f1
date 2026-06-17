@@ -149,6 +149,9 @@ body {
 }
 .timing tbody td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--line); }
 .timing tbody tr:hover { background: #1c2230; }
+/* Numeric + time headers align right to sit over their right-aligned data. */
+.timing thead th.col-num,
+.timing thead th.col-time { text-align: right; }
 .col-num, .col-time { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .col-pos { width: 2.6rem; }
 /* Driver + team never wrap; team shrinks to its content so the row height
