@@ -1,4 +1,3 @@
-"""Seasons: the list of years we have data for."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends

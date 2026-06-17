@@ -10,7 +10,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from f1data.api.routers import races, results, seasons
+from f1data.api.routers import qualifying, races, results, seasons, sessions
 
 # Vite's default dev server origin.
 # TODO: Add deployed frontend origin later.
@@ -32,9 +32,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    app.include_router(seasons.router)
-    app.include_router(races.router)
-    app.include_router(results.router)
+    for router in seasons.router, races.router, results.router, qualifying.router, sessions.router:
+        app.include_router(router)
 
     @app.get("/health")
     def health() -> dict:

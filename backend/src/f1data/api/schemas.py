@@ -38,3 +38,18 @@ class ResultOut(BaseModel):
     points: float | None
     status: str
     fastest_lap_ms: int | None
+
+
+class QualifyingOut(BaseModel):
+    position: int | None
+    driver_code: str | None
+    driver_name: str
+    constructor_name: str
+    q1_time_ms: int | None
+    q2_time_ms: int | None
+    q3_time_ms: int | None
+
+
+class SessionOut(BaseModel):
+    session_type: str
+    label: str  # display name: 'Main Race', 'Qualifying'
