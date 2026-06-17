@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type Season } from "./api/client.ts";
 import { SeasonSelector } from "./components/SeasonSelector.tsx";
 import { RaceCalendar } from "./components/RaceCalendar.tsx";
-import { ResultsTable } from "./components/ResultsTable.tsx";
+import { RaceSessions } from "./components/RaceSessions.tsx";
 
 export function App() {
   const [seasons, setSeasons] = useState<Season[]>([]);
@@ -51,7 +51,7 @@ export function App() {
           />
         )}
         {year != null && rnd != null && (
-          <ResultsTable year={year} round={rnd} />
+          <RaceSessions year={year} round={rnd} />
         )}
       </div>
     </div>

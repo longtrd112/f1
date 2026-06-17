@@ -13,6 +13,11 @@ export interface Race {
   locality: string | null;
 }
 
+export interface SessionInfo {
+  session_type: string;
+  label: string;
+}
+
 export interface Result {
   position: number | null;
   position_text: string | null;
@@ -26,6 +31,16 @@ export interface Result {
   fastest_lap_ms: number | null;
 }
 
+export interface Qualifying {
+  position: number | null;
+  driver_code: string | null;
+  driver_name: string;
+  constructor_name: string;
+  q1_time_ms: number | null;
+  q2_time_ms: number | null;
+  q3_time_ms: number | null;
+}
+
 async function getJSON<T>(path: string): Promise<T> {
   const response = await fetch(`/api${path}`);
   if (!response.ok) {
@@ -37,8 +52,12 @@ async function getJSON<T>(path: string): Promise<T> {
 export const api = {
   seasons: () => getJSON<Season[]>("/seasons"),
   races: (year: number) => getJSON<Race[]>(`/seasons/${year}/races`),
+  sessions: (year: number, rnd: number) =>
+    getJSON<SessionInfo[]>(`/seasons/${year}/races/${rnd}/sessions`),
   results: (year: number, rnd: number) =>
     getJSON<Result[]>(`/seasons/${year}/races/${rnd}/results`),
+  qualifying: (year: number, rnd: number) =>
+    getJSON<Qualifying[]>(`/seasons/${year}/races/${rnd}/qualifying`),
 };
 
 // Format integer milliseconds back to mm:ss.fff for display.

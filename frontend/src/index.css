@@ -173,3 +173,34 @@ body {
 /* ── Quality floor ── */
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ── Session accordion (Main Race / Qualifying / …) ── */
+.sessions-panel { display: flex; flex-direction: column; gap: 0.5rem; }
+.session-tab { border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.session-tab__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  background: var(--panel);
+  border: none;
+  border-left: 3px solid transparent;
+  padding: 0.7rem 0.9rem;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1rem;
+  transition: border-color 0.12s, background 0.12s;
+}
+.session-tab__head:hover { background: #1c2230; }
+.session-tab__head--open { border-left-color: var(--amber); background: #1c2230; }
+.session-tab__chevron {
+  font-family: var(--data);
+  color: var(--amber);
+  font-size: 0.9rem;
+  width: 1rem;
+}
+.session-tab__label { letter-spacing: 0.01em; }
+.session-tab__body { padding: 0.4rem 0.9rem 0.9rem; overflow-x: auto; }
