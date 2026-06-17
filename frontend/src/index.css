@@ -42,7 +42,7 @@ body {
 }
 
 .app {
-  max-width: 1100px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 2rem 1.25rem 4rem;
 }
@@ -149,8 +149,12 @@ body {
 }
 .timing tbody td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--line); }
 .timing tbody tr:hover { background: #1c2230; }
-.col-num, .col-time { text-align: right; font-variant-numeric: tabular-nums; }
+.col-num, .col-time { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .col-pos { width: 2.6rem; }
+/* Driver + team never wrap; team shrinks to its content so the row height
+   stays uniform regardless of name length (fixes multi-line wrapping). */
+.col-driver { white-space: nowrap; }
+.col-team { white-space: nowrap; width: 1%; color: var(--muted); }
 .pos-marker {
   display: inline-block;
   min-width: 1.7rem;
@@ -163,8 +167,7 @@ body {
 }
 .row--out .pos-marker { background: var(--line); color: var(--muted); }
 .driver-code { color: var(--amber); font-weight: 700; margin-right: 0.5rem; }
-.driver-name { font-family: var(--body); }
-.col-team { color: var(--muted); }
+.driver-name { font-family: var(--body); white-space: nowrap; }
 .row--out { color: var(--muted); }
 
 /* ── Quality floor ── */
