@@ -1,16 +1,15 @@
 """
-Ingestion CLI:
-  - ingest-results: result of one race in a season
-  - ingest-season: all season result
+Interactive CLI to ingest races data.
+All input is validated and re-prompted on bad entries.
 """
 from __future__ import annotations
 
-import argparse
 import logging
 import sys
 
 import f1data.clients as cl
 import f1data.pipeline as pl
+from f1data._cli_prompts import prompt_choice, prompt_int, prompt_yes_no
 from f1data.config import Config
 from f1data.db import get_engine, transaction
 
@@ -96,43 +95,56 @@ def _ingest_tyres(season: int, rnd: int | None) -> None:
         engine.dispose()
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="f1data")
-    sub = parser.add_subparsers(dest="cmd", required=True)
+# Ingestion types offered in the menu, in display order.
+INGEST_RACE = "Main Race"
+INGEST_QUALIFYING = "Qualifying"
+INGEST_STINTS = "Stints (tyres, 2023+)"
+INGEST_OPTIONS = [INGEST_RACE, INGEST_QUALIFYING, INGEST_STINTS]
 
-    p1 = sub.add_parser("ingest-results", help="Ingest one round's results")
-    p1.add_argument("season", type=int)
-    p1.add_argument("round", type=int)
 
-    p2 = sub.add_parser("ingest-season", help="Ingest one season's results")
-    p2.add_argument("season", type=int)
+def _run_race(season: int, rnd: int | None) -> None:
+    if rnd is None:
+        _ingest_season(season)
+    else:
+        _ingest_results(season, rnd)
 
-    p3 = sub.add_parser(
-        "ingest-tyres", help="ingest one round's tyre stints (2023+)"
+
+def _run_qualifying(season: int, rnd: int | None) -> None:
+    if rnd is None:
+        _ingest_season_qualifying(season)
+    else:
+        _ingest_qualifying(season, rnd)
+
+
+def _run_stints(season: int, rnd: int | None) -> None:
+    # _ingest_tyres already handles rnd=None as "whole season".
+    _ingest_tyres(season, rnd)
+
+
+def main() -> int:
+    choice = prompt_choice("What would you like to ingest?", INGEST_OPTIONS)
+    selected = INGEST_OPTIONS[choice]
+
+    season = prompt_int("Year", is_optional=False, min_value=1950, max_value=2100)
+    rnd = prompt_int(
+        "Round (leave empty for all rounds in the season)",
+        is_optional=True,  # None to fetch all rounds in season
+        min_value=1,
     )
-    p3.add_argument("season", type=int)
-    p3.add_argument("round", type=int, nargs="?", default=None)
 
-    p5 = sub.add_parser("ingest-qualifying")
-    p5.add_argument("season", type=int)
-    p5.add_argument("round", type=int)
+    if rnd is None:
+        if not prompt_yes_no(
+            f"Ingest ALL rounds in {season} for '{selected}'?", default=False
+        ):
+            print("Cancelled.")
+            return 0
 
-    p6 = sub.add_parser("ingest-season-qualifying")
-    p6.add_argument("season", type=int)
-
-    args = parser.parse_args(argv)
-    if args.cmd == "ingest-results":
-        _ingest_results(args.season, args.round)
-        _ingest_tyres(args.season, args.round)
-    elif args.cmd == "ingest-season":
-        _ingest_season(args.season)
-        _ingest_tyres(args.season, rnd=None)
-    elif args.cmd == "ingest-tyres":
-        _ingest_tyres(args.season, args.round)
-    elif args.cmd == "ingest-qualifying":
-        _ingest_qualifying(args.season, args.round)
-    elif args.cmd == "ingest-season-qualifying":
-        _ingest_season_qualifying(args.season)
+    if selected == INGEST_RACE:
+        _run_race(season, rnd)
+    elif selected == INGEST_QUALIFYING:
+        _run_qualifying(season, rnd)
+    elif selected == INGEST_STINTS:
+        _run_stints(season, rnd)
     return 0
 
 
