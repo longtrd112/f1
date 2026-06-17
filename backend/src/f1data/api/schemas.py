@@ -1,0 +1,40 @@
+"""
+API response schemas — the JSON shapes returned to the frontend.
+
+Deliberately separate from models/tables.py: the API contract should not be a
+direct mirror of the database layout. These flatten joins (driver name +
+constructor name onto a result row) and expose only what the UI needs, so the
+DB can change without breaking the frontend, and vice versa.
+
+Times are kept as integer milliseconds here (as stored); the frontend formats
+them to mm:ss.fff for display.
+"""
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+
+class SeasonOut(BaseModel):
+    year: int
+
+
+class RaceOut(BaseModel):
+    round: int
+    name: str
+    race_date: str | None = None
+    circuit_name: str
+    country: str | None = None
+    locality: str | None = None
+
+
+class ResultOut(BaseModel):
+    position: int | None
+    position_text: str | None
+    driver_code: str | None
+    driver_name: str
+    constructor_name: str
+    grid: int | None
+    laps: int | None
+    points: float | None
+    status: str
+    fastest_lap_ms: int | None
