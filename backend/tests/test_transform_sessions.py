@@ -21,7 +21,7 @@ def test_matches_race_by_date() -> None:
 
 
 def test_no_match_wrong_date() -> None:
-    assert get_resolved_session_key("2024-08-01", SESSIONS) is None
+    assert get_resolved_session_key("2024-08-15", SESSIONS) is None
 
 
 def test_no_match_missing_date() -> None:
