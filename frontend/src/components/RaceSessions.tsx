@@ -58,11 +58,7 @@ export function RaceSessions({ year, round }: Props) {
             </button>
             {isMounted && (
               <div className="session-tab__body" hidden={!isOpen}>
-                {s.session_type === "qualifying" ? (
-                  <QualifyingTable year={year} round={round} />
-                ) : (
-                  <ResultsTable year={year} round={round} />
-                )}
+                {renderSessionTable(s.session_type, year, round)}
               </div>
             )}
           </div>
@@ -70,4 +66,15 @@ export function RaceSessions({ year, round }: Props) {
       })}
     </section>
   );
+}
+
+
+function renderSessionTable(sessionType: string, year: number, round: number) {
+  if (sessionType === "qualifying") {
+    return <QualifyingTable year={year} round={round} />;
+  }
+  if (sessionType === "sprint") {
+    return <ResultsTable year={year} round={round} kind="sprint" />;
+  }
+  return <ResultsTable year={year} round={round} kind="race" />;
 }

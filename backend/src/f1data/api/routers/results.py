@@ -1,19 +1,31 @@
 from __future__ import annotations
 
 from fastapi import APIRouter
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from f1data.api.deps import SessionDep
 from f1data.api.schemas import ResultOut
 from f1data.models import tables
 
-router = APIRouter(prefix="/seasons/{year}/races/{rnd}/results", tags=["results"])
+router = APIRouter(prefix="/seasons/{year}/races/{rnd}", tags=["results"])
 
 
-@router.get("", response_model=list[ResultOut])
+@router.get("/results", response_model=list[ResultOut])
 def list_results(year: int, rnd: int, session: SessionDep) -> list[ResultOut]:
-    """Finishing order for a race, joined to driver/constructor/status.
-    Ordered by finishing position, with unclassified (NULL position) last."""
+    """Main-race finishing order."""
+    return _classification(session, year, rnd, "race")
+
+
+@router.get("/sprint", response_model=list[ResultOut])
+def list_sprint(year: int, rnd: int, session: SessionDep) -> list[ResultOut]:
+    """Sprint finishing order (same shape as the main race)."""
+    return _classification(session, year, rnd, "sprint")
+
+
+def _classification(
+    session: Session, year: int, rnd: int, session_type: str
+) -> list[ResultOut]:
+    """Finishing order for a given session of a race/sprint."""
     statement = (
         select(
             tables.Result.position,
@@ -37,7 +49,7 @@ def list_results(year: int, rnd: int, session: SessionDep) -> list[ResultOut]:
         .where(
             tables.Race.season_year == year,
             tables.Race.round == rnd,
-            tables.Session.session_type == "race",
+            tables.Session.session_type == session_type,
         )
         .order_by(tables.Result.position.is_(None), tables.Result.position)
     )

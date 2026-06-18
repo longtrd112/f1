@@ -56,6 +56,8 @@ export const api = {
     getJSON<SessionInfo[]>(`/seasons/${year}/races/${rnd}/sessions`),
   results: (year: number, rnd: number) =>
     getJSON<Result[]>(`/seasons/${year}/races/${rnd}/results`),
+  sprint: (year: number, rnd: number) =>
+    getJSON<Result[]>(`/seasons/${year}/races/${rnd}/sprint`),
   qualifying: (year: number, rnd: number) =>
     getJSON<Qualifying[]>(`/seasons/${year}/races/${rnd}/qualifying`),
 };

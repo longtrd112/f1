@@ -12,7 +12,11 @@ import logging
 
 import f1data.transform.utils as utils
 
-__all__ = ["get_race_meta_from_response", "get_race_results_from_response"]
+__all__ = [
+    "get_race_meta_from_response",
+    "get_race_results_from_response",
+    "get_sprint_results_from_response",
+]
 
 
 def get_race_meta_from_response(jolpica_response: dict) -> list[dict]:
@@ -41,8 +45,18 @@ def get_race_meta_from_response(jolpica_response: dict) -> list[dict]:
 
 
 def get_race_results_from_response(jolpica_response: dict) -> list[dict]:
+    """Flatten every main-race Result into row dicts. See _extract_results."""
+    return _extract_results(jolpica_response, results_key="Results")
+
+
+def get_sprint_results_from_response(jolpica_response: dict) -> list[dict]:
+    """Flatten every SprintResult into row dicts (same logic with Results)"""
+    return _extract_results(jolpica_response, results_key="SprintResults")
+
+
+def _extract_results(jolpica_response: dict, results_key: str) -> list[dict]:
     """
-    Flatten every Result across every race into row dicts.
+    Flatten every result under `results_key` across every race into row dicts.
 
     Each row carries natural keys (season_year, round, driver_ref, constructor_ref, status_label),
     surrogate ids are assigned at load time.
@@ -54,8 +68,8 @@ def get_race_results_from_response(jolpica_response: dict) -> list[dict]:
     for race in races:
         season = utils.to_int(race.get("season"))
         rnd = utils.to_int(race.get("round"))
-        results = race.get("Results", [])
-        logging.info(f"> Season {season}, Round {rnd}: {len(results)} results")
+        results = race.get(results_key, [])
+        logging.info(f"> Season {season}, Round {rnd}: {len(results)} {results_key}")
         for result in results:
             driver = result.get("Driver", {})
             constructor = result.get("Constructor", {})

@@ -20,7 +20,17 @@ SESSION_LABELS: dict[str, str] = {
     "fp2": "Practice 2",
     "fp3": "Practice 3",
 }
-SESSION_ORDER = list(SESSION_LABELS.keys())
+# Display order for the session tabs (requested):
+# Main Race, Qualifying, Sprint, Sprint Qualifying, Practice 3, 2, 1.
+SESSION_ORDER = [
+    "race",
+    "qualifying",
+    "sprint",
+    "sprint_qualifying",
+    "fp3",
+    "fp2",
+    "fp1",
+]
 
 
 @router.get("", response_model=list[SessionOut])

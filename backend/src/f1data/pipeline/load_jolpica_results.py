@@ -1,8 +1,8 @@
 """
-Load one Jolpica race-results payload into the DB.
+Load one Jolpica race/sprint-results payload into the DB.
 Order: transform -> dimension upserts -> structure upserts -> fact upserts,
 resolving natural keys to surrogate FKs along the way.
-Runs inside one caller-owned transaction (race loads all-or-nothing).
+Runs inside one caller-owned transaction (loads all-or-nothing).
 """
 from __future__ import annotations
 
@@ -13,19 +13,40 @@ from sqlmodel import Session
 import f1data.transform as tf
 from f1data.load import upserts
 
-__all__ = ["load_jolpica_results_payload"]
+__all__ = [
+    "load_jolpica_results_payload",
+    "load_jolpica_sprint_payload",
+]
 
 
-def load_jolpica_results_payload(
-    session: Session, jolpica_response: dict, session_type: str = "race"
+def load_jolpica_results_payload(session: Session, jolpica_response: dict) -> dict:
+    """Load main-race results from a payload."""
+    return _load_payload(session, jolpica_response, session_type="race")
+
+
+def load_jolpica_sprint_payload(session: Session, jolpica_response: dict) -> dict:
+    """Load sprint results from a payload (session_type='sprint')."""
+    return _load_payload(session, jolpica_response, session_type="sprint")
+
+
+def _load_payload(
+    session: Session,
+    jolpica_response: dict,
+    session_type: str,
 ) -> dict:
-    """Load every race in a payload. Returns {races, results} counts."""
+    """Load every race's results (under the given extractor) into the DB.
+    Returns {races, results} counts."""
     logging.info(f"Loading Jolpica response, {session_type=}")
     meta_by_round = {
         (m["season_year"], m["round"]): m
         for m in tf.get_race_meta_from_response(jolpica_response)
     }
-    rows = tf.get_race_results_from_response(jolpica_response)
+    if session_type == "race":
+        rows = tf.get_race_results_from_response(jolpica_response)
+    elif session_type == "sprint":
+        rows = tf.get_sprint_results_from_response(jolpica_response)
+    else:
+        raise NotImplementedError(f"Unknown session type: {session_type}")
 
     # Cache surrogate ids within this payload to avoid redundant upserts.
     status_cache: dict[str, int] = {}
@@ -60,7 +81,8 @@ def load_jolpica_results_payload(
 
         upserts.upsert_result(
             session, row,
-            session_id=session_id, driver_id=driver_id, constructor_id=constructor_id, status_id=status_id
+            session_id=session_id, driver_id=driver_id,
+            constructor_id=constructor_id, status_id=status_id
         )
         n_results += 1
 

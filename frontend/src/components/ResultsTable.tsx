@@ -4,15 +4,18 @@ import { useFetch } from "../api/useFetch.ts";
 interface Props {
   year: number;
   round: number;
+  // Which classification to show. Sprint shares the exact same row shape as the
+  // main race, so the same table renders both - only the data source differs.
+  kind?: "race" | "sprint";
 }
 
-// Main-race finishing order, styled like a TV timing tower. Fixed-width position
-// markers; monospace numeric columns. Unclassified runners (DNF/DSQ) show their
-// position_text ('R', 'D') and render muted.
-export function ResultsTable({ year, round }: Props) {
+// Finishing order, styled like a TV timing tower. Fixed-width position markers;
+// monospace numeric columns. Unclassified runners (DNF/DSQ) show their
+// position_text ('R', 'D') and render muted. Used for both race and sprint.
+export function ResultsTable({ year, round, kind = "race" }: Props) {
   const { data: results, loading, error } = useFetch<Result[]>(
-    () => api.results(year, round),
-    [year, round],
+    () => (kind === "sprint" ? api.sprint(year, round) : api.results(year, round)),
+    [year, round, kind],
   );
 
   if (loading) return <p className="notice">Loading results…</p>;
