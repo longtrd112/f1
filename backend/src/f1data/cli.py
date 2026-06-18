@@ -104,7 +104,7 @@ def _ingest_tyres(season: int, rnd: int | None, session_type: str) -> None:
 
 def main() -> int:
     choice = prompt_choice("What would you like to ingest?", INGEST_OPTIONS)
-    session_type = INGEST_OPTIONS[choice]
+    session_option = INGEST_OPTIONS[choice]
 
     season = prompt_int("Year", is_optional=False, min_value=1950, max_value=2100)
     rnd = prompt_int(
@@ -114,31 +114,31 @@ def main() -> int:
     )
     if rnd is None:
         if not prompt_yes_no(
-            f"Ingest ALL rounds in {season} for '{session_type}'?", default=False
+            f"Ingest ALL rounds in {season} for '{session_option}'?", default=False
         ):
             print("Retry with 'Round' number. Exiting...")
             return 0
-    is_ingest_results = prompt_yes_no(f"Ingest results for '{session_type}'?", default=False)
-    is_ingest_tyres = prompt_yes_no(f"Ingest stints (tyres, 2023+) for '{session_type}'?", default=False)
+    is_ingest_results = prompt_yes_no(f"Ingest results for '{session_option}'?", default=False)
+    is_ingest_tyres = prompt_yes_no(f"Ingest stints (tyres, 2023+) for '{session_option}'?", default=False)
     if not (is_ingest_results or is_ingest_tyres):
         print("Provide at least one option. Exiting...")
         return 0
 
     if is_ingest_results:
-        if session_type == INGEST_RACE:
+        if session_option == INGEST_RACE:
             if rnd is None:
                 _ingest_season(season)
             else:
                 _ingest_results(season, rnd)
-        elif session_type == INGEST_QUALIFYING:
+        elif session_option == INGEST_QUALIFYING:
             if rnd is None:
                 _ingest_season_qualifying(season)
             else:
                 _ingest_qualifying(season, rnd)
         else:
-            raise NotImplementedError(session_type)
+            raise NotImplementedError(session_option)
     if is_ingest_tyres:
-        _ingest_tyres(season, rnd, INGEST_OPTION_TO_SESSION_TYPE[session_type])
+        _ingest_tyres(season, rnd, INGEST_OPTION_TO_SESSION_TYPE[session_option])
     return 0
 
 

@@ -31,12 +31,15 @@ build-backend = "hatchling.build"
 packages = ["src/f1data"]
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 src = ["src", "tests"]
 
 [tool.ruff.lint]
 # A sensible starter set: pyflakes, pycodestyle, isort, bugbear, pyupgrade.
 select = ["F", "E", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+'__init__.py' = ['F403']
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

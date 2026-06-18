@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import logging
 
 from sqlmodel import Session
@@ -12,7 +13,7 @@ __all__ = ["load_jolpica_qualifying_payload"]
 def load_jolpica_qualifying_payload(
     session: Session, jolpica_response: dict
 ) -> dict:
-    logging.info(f"Loading Jolpica response")
+    logging.info("Loading Jolpica response")
     meta_by_round = {
         (m["season_year"], m["round"]): m
         for m in tf.get_race_meta_from_response(jolpica_response)

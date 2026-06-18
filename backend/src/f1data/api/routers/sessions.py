@@ -24,10 +24,10 @@ SESSION_ORDER = list(SESSION_LABELS.keys())
 
 
 @router.get("", response_model=list[SessionOut])
-def list_sessions(
-    year: int, rnd: int, session: Session = Depends(get_session)
-) -> list[SessionOut]:
+def list_sessions(year: int, rnd: int, session: Session | None) -> list[SessionOut]:
     """The session types ingested for this race (race, qualifying, ...)."""
+    if session is None:
+        session = Depends(get_session)
     statement = (
         select(tables.Session.session_type)
         .join(tables.Race, tables.Race.race_id == tables.Session.race_id)

@@ -11,8 +11,10 @@ router = APIRouter(prefix="/seasons", tags=["seasons"])
 
 
 @router.get("", response_model=list[SeasonOut])
-def list_seasons(session: Session = Depends(get_session)) -> list[SeasonOut]:
+def list_seasons(session: Session | None) -> list[SeasonOut]:
     """All seasons present, newest first."""
+    if session is None:
+        session = Depends(get_session)
     years = session.exec(
         select(tables.Season.year).order_by(tables.Season.year.desc())
     ).all()

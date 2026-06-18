@@ -11,11 +11,11 @@ router = APIRouter(prefix="/seasons/{year}/races/{rnd}/results", tags=["results"
 
 
 @router.get("", response_model=list[ResultOut])
-def list_results(
-    year: int, rnd: int, session: Session = Depends(get_session)
-) -> list[ResultOut]:
+def list_results(year: int, rnd: int, session: Session | None) -> list[ResultOut]:
     """Finishing order for a race, joined to driver/constructor/status.
     Ordered by finishing position, with unclassified (NULL position) last."""
+    if session is None:
+        session = Depends(get_session)
     statement = (
         select(
             tables.Result.position,

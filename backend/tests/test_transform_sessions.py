@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from f1data.transform.openf1_sessions import (
-    has_openf1_data,
     get_resolved_session_key,
+    has_openf1_data,
 )
 
 SESSIONS = [

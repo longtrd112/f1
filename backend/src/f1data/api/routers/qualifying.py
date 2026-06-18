@@ -12,9 +12,11 @@ router = APIRouter(prefix="/seasons/{year}/races/{rnd}/qualifying", tags=["quali
 
 @router.get("", response_model=list[QualifyingOut])
 def list_qualifying(
-    year: int, rnd: int, session: Session = Depends(get_session)
+    year: int, rnd: int, session: Session | None
 ) -> list[QualifyingOut]:
     """Qualifying order, joined to driver/constructor. Ordered by position."""
+    if session is None:
+        session = Depends(get_session)
     statement = (
         select(
             tables.QualifyingResult.position,

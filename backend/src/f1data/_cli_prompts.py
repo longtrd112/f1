@@ -21,37 +21,16 @@ def prompt_choice(title: str, options: ca.Sequence[str]) -> int:
             print(f"\tEnter a number between 1 and {len(options)}.")
             continue
         return choice - 1
-    raise RuntimeError
 
 
 def prompt_int(label: str, is_optional: bool, min_value: int | None = None, max_value: int | None = None) -> int | None:
-    """Prompt for a required integer, re-asking until valid and in range. Empty input returns None if `is_optional`."""
+    """Prompt for an integer, re-asking until valid and in range. Empty input returns None if `is_optional`."""
     while True:
         raw = input(f"{label}: ").strip()
         if raw == "" and is_optional:
             return None
         if not _is_int(raw):
             print("\tPlease enter a whole number.")
-            continue
-        value = int(raw)
-        if min_value is not None and value < min_value:
-            print(f"\tMust be at least {min_value}.")
-            continue
-        if max_value is not None and value > max_value:
-            print(f"\tMust be at most {max_value}.")
-            continue
-        return value
-    raise RuntimeError
-
-
-def prompt_optional_int(label: str, *, min_value: int | None = None, max_value: int | None = None) -> int | None:
-    """Prompt for an optional integer. Empty input returns None; otherwise validates like prompt_int."""
-    while True:
-        raw = input(f"{label}: ").strip()
-        if raw == "":
-            return None
-        if not _is_int(raw):
-            print("\tPlease enter a whole number, or leave empty.")
             continue
         value = int(raw)
         if min_value is not None and value < min_value:
