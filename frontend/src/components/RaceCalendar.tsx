@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { api, type Race } from "../api/client.ts";
+import { useFetch } from "../api/useFetch.ts";
 
 interface Props {
   year: number;
@@ -7,21 +7,16 @@ interface Props {
   onSelect: (round: number) => void;
 }
 
-// The season calendar: one entry per round. Each shows the round number, the GP name, and the venue.
+// The season calendar: one entry per round (round number, GP name, venue).
 export function RaceCalendar({ year, selectedRound, onSelect }: Props) {
-  const [races, setRaces] = useState<Race[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setLoading(true);
-    api.races(year).then((r) => {
-      setRaces(r);
-      setLoading(false);
-    });
-  }, [year]);
+  const { data: races, loading, error } = useFetch<Race[]>(
+    () => api.races(year),
+    [year],
+  );
 
   if (loading) return <p className="notice">Loading calendar…</p>;
-  if (races.length === 0)
+  if (error) return <p className="notice notice--error">{error}</p>;
+  if (!races || races.length === 0)
     return <p className="notice">No races ingested for {year} yet.</p>;
 
   return (

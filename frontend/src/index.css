@@ -207,3 +207,5 @@ body {
 }
 .session-tab__label { letter-spacing: 0.01em; }
 .session-tab__body { padding: 0.4rem 0.9rem 0.9rem; overflow-x: auto; }
+/* Folded panels stay mounted (no refetch) but must not display. */
+.session-tab__body[hidden] { display: none; }

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { api, formatLapTime, type Result } from "../api/client.ts";
+import { useFetch } from "../api/useFetch.ts";
 
 interface Props {
   year: number;
@@ -10,19 +10,14 @@ interface Props {
 // markers; monospace numeric columns. Unclassified runners (DNF/DSQ) show their
 // position_text ('R', 'D') and render muted.
 export function ResultsTable({ year, round }: Props) {
-  const [results, setResults] = useState<Result[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setLoading(true);
-    api.results(year, round).then((r) => {
-      setResults(r);
-      setLoading(false);
-    });
-  }, [year, round]);
+  const { data: results, loading, error } = useFetch<Result[]>(
+    () => api.results(year, round),
+    [year, round],
+  );
 
   if (loading) return <p className="notice">Loading results…</p>;
-  if (results.length === 0)
+  if (error) return <p className="notice notice--error">{error}</p>;
+  if (!results || results.length === 0)
     return <p className="notice">No results for this race.</p>;
 
   return (

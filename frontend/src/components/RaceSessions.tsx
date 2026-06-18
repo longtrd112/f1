@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type SessionInfo } from "../api/client.ts";
+import { useFetch } from "../api/useFetch.ts";
 import { ResultsTable } from "./ResultsTable.tsx";
 import { QualifyingTable } from "./QualifyingTable.tsx";
 
@@ -9,51 +10,54 @@ interface Props {
 }
 
 // After a race is picked, show its sessions (Main Race, Qualifying, ...) as a
-// stack of accordion tabs. Clicking a tab expands its result table below it;
-// clicking again folds it. Tables lazy-load on first expand.
+// stack of accordion tabs. Clicking a tab to unfold/fold its table.
+// Note: Unfold a folded tab does not refetch data.
 export function RaceSessions({ year, round }: Props) {
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
-  const [openType, setOpenType] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: sessions, loading, error } = useFetch<SessionInfo[]>(
+    () => api.sessions(year, round),
+    [year, round],
+  );
 
+  const [openType, setOpenType] = useState<string | null>(null);
+  const [everOpened, setEverOpened] = useState<Set<string>>(new Set());
+
+  // When the session list (re)loads, default-open the race (or first available session)
   useEffect(() => {
-    setLoading(true);
-    setOpenType(null);
-    api.sessions(year, round).then((s) => {
-      setSessions(s);
-      // open the main race by default if present, else the first session
-      const def = s.find((x) => x.session_type === "race") ?? s[0];
-      setOpenType(def ? def.session_type : null);
-      setLoading(false);
-    });
-  }, [year, round]);
+    if (!sessions || sessions.length === 0) return;
+    const def = sessions.find((s) => s.session_type === "race") ?? sessions[0];
+    setOpenType(def.session_type);
+    setEverOpened(new Set([def.session_type]));
+  }, [sessions]);
 
   if (loading) return <p className="notice">Loading sessions…</p>;
-  if (sessions.length === 0)
+  if (error) return <p className="notice notice--error">{error}</p>;
+  if (!sessions || sessions.length === 0)
     return <p className="notice">No sessions ingested for this race.</p>;
 
-  function toggle(type: string) {
+  function open(type: string) {
     setOpenType((current) => (current === type ? null : type));
+    setEverOpened((prev) => new Set(prev).add(type));
   }
 
   return (
     <section className="sessions-panel" aria-label="Race sessions">
       {sessions.map((s) => {
-        const open = s.session_type === openType;
+        const isOpen = s.session_type === openType;
+        const isMounted = everOpened.has(s.session_type);
         return (
           <div key={s.session_type} className="session-tab">
             <button
-              className={`session-tab__head${open ? " session-tab__head--open" : ""}`}
-              onClick={() => toggle(s.session_type)}
-              aria-expanded={open}
+              className={`session-tab__head${isOpen ? " session-tab__head--open" : ""}`}
+              onClick={() => open(s.session_type)}
+              aria-expanded={isOpen}
             >
               <span className="session-tab__chevron" aria-hidden="true">
-                {open ? "▾" : "▸"}
+                {isOpen ? "▾" : "▸"}
               </span>
               <span className="session-tab__label">{s.label}</span>
             </button>
-            {open && (
-              <div className="session-tab__body">
+            {isMounted && (
+              <div className="session-tab__body" hidden={!isOpen}>
                 {s.session_type === "qualifying" ? (
                   <QualifyingTable year={year} round={round} />
                 ) : (

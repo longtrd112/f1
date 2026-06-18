@@ -1,25 +1,18 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type Season } from "./api/client.ts";
+import { useFetch } from "./api/useFetch.ts";
 import { SeasonSelector } from "./components/SeasonSelector.tsx";
 import { RaceCalendar } from "./components/RaceCalendar.tsx";
 import { RaceSessions } from "./components/RaceSessions.tsx";
 
 export function App() {
-  const [seasons, setSeasons] = useState<Season[]>([]);
+  const { data: seasons, error } = useFetch<Season[]>(() => api.seasons(), []);
   const [year, setYear] = useState<number | null>(null);
   const [rnd, setRound] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  // Load the list of seasons once, and default to the most recent.
-  useEffect(() => {
-    api
-      .seasons()
-      .then((s) => {
-        setSeasons(s);
-        if (s.length > 0) setYear(s[0].year);
-      })
-      .catch((e) => setError(String(e)));
-  }, []);
+  // Default to the most recent season once the list arrives.
+  // Derived during render: if no season is chosen yet, fall back to the newest available.
+  const activeYear = year ?? seasons?.[0]?.year ?? null;
 
   // Changing the season clears the selected race.
   function selectYear(y: number) {
@@ -37,21 +30,21 @@ export function App() {
       {error && <p className="notice notice--error">{error}</p>}
 
       <SeasonSelector
-        seasons={seasons}
-        selected={year}
+        seasons={seasons ?? []}
+        selected={activeYear}
         onSelect={selectYear}
       />
 
       <div className="layout">
-        {year != null && (
+        {activeYear != null && (
           <RaceCalendar
-            year={year}
+            year={activeYear}
             selectedRound={rnd}
             onSelect={setRound}
           />
         )}
-        {year != null && rnd != null && (
-          <RaceSessions year={year} round={rnd} />
+        {activeYear != null && rnd != null && (
+          <RaceSessions year={activeYear} round={rnd} />
         )}
       </div>
     </div>

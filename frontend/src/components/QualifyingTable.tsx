@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { api, formatLapTime, type Qualifying } from "../api/client.ts";
+import { useFetch } from "../api/useFetch.ts";
 
 interface Props {
   year: number;
@@ -10,19 +10,14 @@ interface Props {
 // styling as the race table; the three time columns are monospace + right-aligned
 // so segments line up for comparison.
 export function QualifyingTable({ year, round }: Props) {
-  const [rows, setRows] = useState<Qualifying[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setLoading(true);
-    api.qualifying(year, round).then((r) => {
-      setRows(r);
-      setLoading(false);
-    });
-  }, [year, round]);
+  const { data: rows, loading, error } = useFetch<Qualifying[]>(
+    () => api.qualifying(year, round),
+    [year, round],
+  );
 
   if (loading) return <p className="notice">Loading qualifying…</p>;
-  if (rows.length === 0)
+  if (error) return <p className="notice notice--error">{error}</p>;
+  if (!rows || rows.length === 0)
     return <p className="notice">No qualifying data for this race.</p>;
 
   return (
