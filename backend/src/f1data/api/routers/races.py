@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
-from sqlmodel import Session, select
+from fastapi import APIRouter
+from sqlmodel import select
 
-from f1data.api.deps import get_session
+from f1data.api.deps import SessionDep
 from f1data.api.schemas import RaceOut
 from f1data.models import tables
 
@@ -11,11 +11,9 @@ router = APIRouter(prefix="/seasons/{year}/races", tags=["races"])
 
 
 @router.get("", response_model=list[RaceOut])
-def list_races(year: int, session: Session | None) -> list[RaceOut]:
+def list_races(year: int, session: SessionDep) -> list[RaceOut]:
     """The race calendar for a season, ordered by round. Joins circuit so the
     UI can show venue + country without a second request."""
-    if session is None:
-        session = Depends(get_session)
     statement = (
         select(
             tables.Race.round,

@@ -8,7 +8,9 @@ once at import from the app config and reused across requests.
 from __future__ import annotations
 
 import collections.abc as ca
+from typing import Annotated
 
+from fastapi import Depends
 from sqlmodel import Session
 
 from f1data.config import Config
@@ -20,3 +22,6 @@ _engine = get_engine(Config.from_env().database_url)
 def get_session() -> ca.Iterator[Session]:
     with Session(_engine) as session:
         yield session
+
+
+SessionDep = Annotated[Session, Depends(get_session)]

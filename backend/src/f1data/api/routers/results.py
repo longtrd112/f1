@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
-from sqlmodel import Session, select
+from fastapi import APIRouter
+from sqlmodel import select
 
-from f1data.api.deps import get_session
+from f1data.api.deps import SessionDep
 from f1data.api.schemas import ResultOut
 from f1data.models import tables
 
@@ -11,11 +11,9 @@ router = APIRouter(prefix="/seasons/{year}/races/{rnd}/results", tags=["results"
 
 
 @router.get("", response_model=list[ResultOut])
-def list_results(year: int, rnd: int, session: Session | None) -> list[ResultOut]:
+def list_results(year: int, rnd: int, session: SessionDep) -> list[ResultOut]:
     """Finishing order for a race, joined to driver/constructor/status.
     Ordered by finishing position, with unclassified (NULL position) last."""
-    if session is None:
-        session = Depends(get_session)
     statement = (
         select(
             tables.Result.position,
