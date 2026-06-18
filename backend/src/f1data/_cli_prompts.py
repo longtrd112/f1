@@ -64,8 +64,10 @@ def prompt_optional_int(label: str, *, min_value: int | None = None, max_value: 
 
 
 def prompt_yes_no(label: str, *, default: bool = False) -> bool:
-    """Yes/No prompt. Default applies on empty input. Shows y/N or Y/n to
-    signal the default. Accepts y/yes/n/no (case-insensitive)."""
+    """
+    Yes/No prompt. Default applies on empty input.
+    Shows y/N or Y/n to signal the default (case-insensitive).
+    """
     hint = "Y/n" if default else "y/N"
     while True:
         raw = input(f"{label} [{hint}]: ").strip().lower()

@@ -13,6 +13,15 @@ from f1data._cli_prompts import prompt_choice, prompt_int, prompt_yes_no
 from f1data.config import Config
 from f1data.db import get_engine, transaction
 
+# Ingestion types offered in the menu, in display order.
+INGEST_RACE = "Main Race"
+INGEST_QUALIFYING = "Qualifying"
+INGEST_OPTIONS = [INGEST_RACE, INGEST_QUALIFYING]
+INGEST_OPTION_TO_SESSION_TYPE = {
+    INGEST_RACE: "race",
+    INGEST_QUALIFYING: "qualifying"
+}
+
 
 def _ingest_results(season: int, rnd: int) -> None:
     logging.info("Ingesting one round result")
@@ -76,54 +85,26 @@ def _ingest_season_qualifying(season: int) -> None:
         engine.dispose()
 
 
-def _ingest_tyres(season: int, rnd: int | None) -> None:
-    logging.info(f"Ingesting tyre stints of Season {season} Round {rnd}")
+def _ingest_tyres(season: int, rnd: int | None, session_type: str) -> None:
+    logging.info(f"Ingesting tyre stints of Season {season} Round {rnd} ({session_type})")
     cfg = Config.from_env()
     engine = get_engine(cfg.database_url)
     try:
         with cl.OpenF1Client(backoff_base=cfg.backoff_base) as oc:
             with transaction(engine) as session:
                 if rnd is None:
-                    stats = pl.ingest_tyres_for_season(session, oc, season)
-                    logging.info(f"[Tyres] Season {season}: {stats}")
+                    stats = pl.ingest_tyres_for_season(session, oc, season, session_type)
+                    logging.info(f"[Tyres/{session_type}] Season {season}: {stats}")
                 else:
-                    stats = pl.ingest_tyres_for_race(session, oc, season, rnd)
-                    logging.info(
-                        f"[Tyres] Season {season} Race {rnd}: {stats}"
-                    )
+                    stats = pl.ingest_tyres_for_session(session, oc, season, rnd, session_type)
+                    logging.info(f"[Tyres/{session_type}] Season {season} Round {rnd}: {stats}")
     finally:
         engine.dispose()
 
 
-# Ingestion types offered in the menu, in display order.
-INGEST_RACE = "Main Race"
-INGEST_QUALIFYING = "Qualifying"
-INGEST_STINTS = "Stints (tyres, 2023+)"
-INGEST_OPTIONS = [INGEST_RACE, INGEST_QUALIFYING, INGEST_STINTS]
-
-
-def _run_race(season: int, rnd: int | None) -> None:
-    if rnd is None:
-        _ingest_season(season)
-    else:
-        _ingest_results(season, rnd)
-
-
-def _run_qualifying(season: int, rnd: int | None) -> None:
-    if rnd is None:
-        _ingest_season_qualifying(season)
-    else:
-        _ingest_qualifying(season, rnd)
-
-
-def _run_stints(season: int, rnd: int | None) -> None:
-    # _ingest_tyres already handles rnd=None as "whole season".
-    _ingest_tyres(season, rnd)
-
-
 def main() -> int:
     choice = prompt_choice("What would you like to ingest?", INGEST_OPTIONS)
-    selected = INGEST_OPTIONS[choice]
+    session_type = INGEST_OPTIONS[choice]
 
     season = prompt_int("Year", is_optional=False, min_value=1950, max_value=2100)
     rnd = prompt_int(
@@ -131,20 +112,33 @@ def main() -> int:
         is_optional=True,  # None to fetch all rounds in season
         min_value=1,
     )
-
     if rnd is None:
         if not prompt_yes_no(
-            f"Ingest ALL rounds in {season} for '{selected}'?", default=False
+            f"Ingest ALL rounds in {season} for '{session_type}'?", default=False
         ):
-            print("Cancelled.")
+            print("Retry with 'Round' number. Exiting...")
             return 0
+    is_ingest_results = prompt_yes_no(f"Ingest results for '{session_type}'?", default=False)
+    is_ingest_tyres = prompt_yes_no(f"Ingest stints (tyres, 2023+) for '{session_type}'?", default=False)
+    if not (is_ingest_results or is_ingest_tyres):
+        print("Provide at least one option. Exiting...")
+        return 0
 
-    if selected == INGEST_RACE:
-        _run_race(season, rnd)
-    elif selected == INGEST_QUALIFYING:
-        _run_qualifying(season, rnd)
-    elif selected == INGEST_STINTS:
-        _run_stints(season, rnd)
+    if is_ingest_results:
+        if session_type == INGEST_RACE:
+            if rnd is None:
+                _ingest_season(season)
+            else:
+                _ingest_results(season, rnd)
+        elif session_type == INGEST_QUALIFYING:
+            if rnd is None:
+                _ingest_season_qualifying(season)
+            else:
+                _ingest_qualifying(season, rnd)
+        else:
+            raise NotImplementedError(session_type)
+    if is_ingest_tyres:
+        _ingest_tyres(season, rnd, INGEST_OPTION_TO_SESSION_TYPE[session_type])
     return 0
 
 
