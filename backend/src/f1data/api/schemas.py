@@ -53,3 +53,13 @@ class QualifyingOut(BaseModel):
 class SessionOut(BaseModel):
     session_type: str
     label: str  # display name: 'Main Race', 'Qualifying'
+
+
+class StintOut(BaseModel):
+    driver_code: str | None
+    driver_name: str
+    position: int | None  # finishing position, for row ordering
+    stint_number: int
+    compound: str | None
+    lap_start: int | None
+    lap_end: int | None

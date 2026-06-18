@@ -41,6 +41,16 @@ export interface Qualifying {
   q3_time_ms: number | null;
 }
 
+export interface Stint {
+  driver_code: string | null;
+  driver_name: string;
+  position: number | null;
+  stint_number: number;
+  compound: string | null;
+  lap_start: number | null;
+  lap_end: number | null;
+}
+
 async function getJSON<T>(path: string): Promise<T> {
   const response = await fetch(`/api${path}`);
   if (!response.ok) {
@@ -58,6 +68,10 @@ export const api = {
     getJSON<Result[]>(`/seasons/${year}/races/${rnd}/results`),
   sprint: (year: number, rnd: number) =>
     getJSON<Result[]>(`/seasons/${year}/races/${rnd}/sprint`),
+  stints: (year: number, rnd: number) =>
+    getJSON<Stint[]>(`/seasons/${year}/races/${rnd}/stints`),
+  sprintStints: (year: number, rnd: number) =>
+    getJSON<Stint[]>(`/seasons/${year}/races/${rnd}/sprint-stints`),
   qualifying: (year: number, rnd: number) =>
     getJSON<Qualifying[]>(`/seasons/${year}/races/${rnd}/qualifying`),
 };

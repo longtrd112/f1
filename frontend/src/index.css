@@ -181,24 +181,32 @@ body {
 .sessions-panel { display: flex; flex-direction: column; gap: 0.5rem; }
 .session-tab { border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
 .session-tab__head {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--panel);
+  border-left: 3px solid transparent;
+  padding: 0 0.9rem;
+  transition: border-color 0.12s, background 0.12s;
+}
+.session-tab__head:hover { background: #1c2230; }
+.session-tab__head--open { border-left-color: var(--amber); background: #1c2230; }
+/* the expand/collapse part: grows to fill, leaving the view-toggle at the right */
+.session-tab__toggle {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   text-align: left;
-  background: var(--panel);
+  background: transparent;
   border: none;
-  border-left: 3px solid transparent;
-  padding: 0.7rem 0.9rem;
+  padding: 0.7rem 0;
   color: var(--ink);
   cursor: pointer;
   font-family: var(--display);
   font-weight: 600;
   font-size: 1rem;
-  transition: border-color 0.12s, background 0.12s;
 }
-.session-tab__head:hover { background: #1c2230; }
-.session-tab__head--open { border-left-color: var(--amber); background: #1c2230; }
 .session-tab__chevron {
   font-family: var(--data);
   color: var(--amber);
@@ -209,3 +217,42 @@ body {
 .session-tab__body { padding: 0.4rem 0.9rem 0.9rem; overflow-x: auto; }
 /* Folded panels stay mounted (no refetch) but must not display. */
 .session-tab__body[hidden] { display: none; }
+
+/* ── Tyre compound colours (F1 convention) ── */
+:root {
+  --tyre-soft: #e8413b;          /* red */
+  --tyre-medium: #f5b700;        /* yellow */
+  --tyre-hard: #ebebeb;          /* white */
+  --tyre-intermediate: #43b02a;  /* green */
+  --tyre-wet: #1e6fd0;           /* blue */
+  --tyre-unknown: #6e7681;       /* grey fallback */
+}
+
+/* Strategy view: the stint bar fills the data-columns area of a results row,
+   keeping Pos + Driver aligned with the results table. */
+.strategy-cell { padding: 0.3rem 0.5rem; vertical-align: middle; }
+.stint-bar { display: block; width: 100%; height: 16px; }
+.stint-axis td { padding: 0.1rem 0.5rem 0.5rem; }
+.stint-axis-track { position: relative; height: 14px; font-family: var(--data); font-size: 0.62rem; color: var(--muted); }
+.stint-axis-tick { position: absolute; transform: translateX(-50%); }
+
+/* Toggle button on the session tab header */
+.view-toggle {
+  margin-left: auto;
+  font-family: var(--data);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+}
+.view-toggle:hover { color: var(--ink); border-color: var(--muted); }
+
+/* Compound legend under the chart */
+.tyre-legend { display: flex; flex-wrap: wrap; gap: 0.9rem; padding: 0.6rem 0.5rem 0.2rem; font-family: var(--data); font-size: 0.66rem; color: var(--muted); }
+.tyre-legend__item { display: inline-flex; align-items: center; gap: 0.35rem; }
+.tyre-legend__swatch { width: 14px; height: 6px; border-radius: 1px; display: inline-block; }
