@@ -147,12 +147,12 @@ def main() -> int:
     )
     if rnd is None:
         if not prompt_yes_no(
-            f"Ingest ALL rounds in {season} for '{session_option}'?", default=False
+            f"Ingest ALL rounds in {season} for '{session_option}'?", default=True
         ):
             print("Retry with 'Round' number. Exiting...")
             return 0
-    is_ingest_results = prompt_yes_no(f"Ingest results for '{session_option}'?", default=False)
-    is_ingest_tyres = prompt_yes_no(f"Ingest stints (tyres, 2023+) for '{session_option}'?", default=False)
+    is_ingest_results = prompt_yes_no(f"Ingest results for '{session_option}'?", default=True)
+    is_ingest_tyres = prompt_yes_no(f"Ingest stints (tyres, 2023+) for '{session_option}'?", default=True)
     if not (is_ingest_results or is_ingest_tyres):
         print("Provide at least one option. Exiting...")
         return 0
