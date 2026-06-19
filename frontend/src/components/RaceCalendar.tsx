@@ -21,7 +21,6 @@ export function RaceCalendar({ year, selectedRound, onSelect }: Props) {
 
   return (
     <section className="calendar" aria-label={`${year} calendar`}>
-      <h2 className="panel-title">{year} Season</h2>
       <ol className="calendar__list">
         {races.map((race) => (
           <li key={race.round}>
