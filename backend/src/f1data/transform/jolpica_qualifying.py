@@ -10,6 +10,8 @@ driver eliminated in Q1 has no Q2/Q3, and occasionally no time at all.
 """
 from __future__ import annotations
 
+import logging
+
 import f1data.transform.utils as utils
 
 __all__ = ["get_qualifying_from_response"]
@@ -19,6 +21,7 @@ def get_qualifying_from_response(jolpica_response: dict) -> list[dict]:
     """One dict per qualifying: season, round, name, date, and flattened circuit."""
     races = jolpica_response.get("MRData", {}).get(
         "RaceTable", {}).get("Races", [])
+    logging.info(f"Extracting {len(races)} Qualifyings")
     rows: list[dict] = []
     for race in races:
         season = utils.to_int(race.get("season"))
