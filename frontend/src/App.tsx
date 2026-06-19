@@ -4,17 +4,19 @@ import { useFetch } from "./api/useFetch.ts";
 import { SeasonSelector } from "./components/SeasonSelector.tsx";
 import { RaceCalendar } from "./components/RaceCalendar.tsx";
 import { RaceSessions } from "./components/RaceSessions.tsx";
+import { StandingsChart } from "./components/StandingsChart.tsx";
+
+type SeasonView = "races" | "standings";
 
 export function App() {
   const { data: seasons, error } = useFetch<Season[]>(() => api.seasons(), []);
   const [year, setYear] = useState<number | null>(null);
   const [rnd, setRound] = useState<number | null>(null);
+  const [view, setView] = useState<SeasonView>("races");
 
   // Default to the most recent season once the list arrives.
-  // Derived during render: if no season is chosen yet, fall back to the newest available.
   const activeYear = year ?? seasons?.[0]?.year ?? null;
 
-  // Changing the season clears the selected race.
   function selectYear(y: number) {
     setYear(y);
     setRound(null);
@@ -29,24 +31,48 @@ export function App() {
 
       {error && <p className="notice notice--error">{error}</p>}
 
-      <SeasonSelector
-        seasons={seasons ?? []}
-        selected={activeYear}
-        onSelect={selectYear}
-      />
-
-      <div className="layout">
-        {activeYear != null && (
-          <RaceCalendar
-            year={activeYear}
-            selectedRound={rnd}
-            onSelect={setRound}
-          />
-        )}
-        {activeYear != null && rnd != null && (
-          <RaceSessions year={activeYear} round={rnd} />
-        )}
+      <div className="season-bar">
+        <SeasonSelector
+          seasons={seasons ?? []}
+          selected={activeYear}
+          onSelect={selectYear}
+        />
+        <div className="season-view-toggle" role="tablist">
+          <button
+            role="tab"
+            aria-selected={view === "races"}
+            className={`mode-btn${view === "races" ? " mode-btn--active" : ""}`}
+            onClick={() => setView("races")}
+          >
+            Races
+          </button>
+          <button
+            role="tab"
+            aria-selected={view === "standings"}
+            className={`mode-btn${view === "standings" ? " mode-btn--active" : ""}`}
+            onClick={() => setView("standings")}
+          >
+            Standings
+          </button>
+        </div>
       </div>
+
+      {view === "standings" && activeYear != null ? (
+        <StandingsChart year={activeYear} />
+      ) : (
+        <div className="layout">
+          {activeYear != null && (
+            <RaceCalendar
+              year={activeYear}
+              selectedRound={rnd}
+              onSelect={setRound}
+            />
+          )}
+          {activeYear != null && rnd != null && (
+            <RaceSessions year={activeYear} round={rnd} />
+          )}
+        </div>
+      )}
     </div>
   );
 }

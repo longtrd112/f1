@@ -256,3 +256,35 @@ body {
 .tyre-legend { display: flex; flex-wrap: wrap; gap: 0.9rem; padding: 0.6rem 0.5rem 0.2rem; font-family: var(--data); font-size: 0.66rem; color: var(--muted); }
 .tyre-legend__item { display: inline-flex; align-items: center; gap: 0.35rem; }
 .tyre-legend__swatch { width: 14px; height: 6px; border-radius: 1px; display: inline-block; }
+
+/* ── Season bar: selector + Races/Standings mode toggle ── */
+.season-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.5rem; }
+.season-view-toggle { display: flex; gap: 2px; }
+.mode-btn {
+  font-family: var(--data);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+.mode-btn:hover { color: var(--ink); }
+.mode-btn--active { color: var(--carbon); background: var(--amber); border-color: var(--amber); }
+
+/* ── Standings chart ── */
+.standings { width: 100%; }
+.standings-chart { width: 100%; height: auto; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 2px; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-axis-label { fill: var(--muted); font-family: var(--data); font-size: 11px; }
+.standings-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.8rem 0.2rem; font-family: var(--data); font-size: 0.7rem; color: var(--ink); }
+.standings-legend__item { display: inline-flex; align-items: center; gap: 0.4rem; }
+.standings-legend__swatch { width: 16px; height: 4px; border-radius: 1px; display: inline-block; }
+.standings-legend__pts { color: var(--muted); }
+
+/* Standings line hover: dim markers until hovered; emphasize the hovered line. */
+.standings-marker { opacity: 0; transition: opacity 0.1s; }
+.standings-line:hover .standings-marker { opacity: 1; }
+.standings-line:hover polyline { stroke-width: 3; }

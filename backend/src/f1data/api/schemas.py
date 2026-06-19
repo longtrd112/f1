@@ -63,3 +63,24 @@ class StintOut(BaseModel):
     compound: str | None
     lap_start: int | None
     lap_end: int | None
+
+
+# Championship progression: one driver's cumulative points after each round.
+class DriverStandingPoint(BaseModel):
+    round: int
+    cumulative_points: float
+
+
+class DriverStandingLine(BaseModel):
+    driver_code: str | None
+    driver_name: str
+    constructor_ref: str  # for the team-color lookup
+    constructor_name: str
+    teammate_order: int  # 0 = first driver in team (solid line), 1 = second (dashed), ...
+    points: list[DriverStandingPoint]
+    total: float
+
+
+class DriverStandingsOut(BaseModel):
+    rounds: list[int]  # the rounds present, in order (x-axis)
+    lines: list[DriverStandingLine]
