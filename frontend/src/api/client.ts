@@ -72,6 +72,24 @@ export interface DriverStandings {
   lines: DriverStandingLine[];
 }
 
+export interface ConstructorStandingPoint {
+  round: number;
+  cumulative_points: number;
+}
+
+export interface ConstructorStandingLine {
+  constructor_ref: string;
+  constructor_name: string;
+  colour: string | null;
+  points: ConstructorStandingPoint[];
+  total: number;
+}
+
+export interface ConstructorStandings {
+  rounds: number[];
+  lines: ConstructorStandingLine[];
+}
+
 async function getJSON<T>(path: string): Promise<T> {
   const response = await fetch(`/api${path}`);
   if (!response.ok) {
@@ -95,6 +113,8 @@ export const api = {
     getJSON<Stint[]>(`/seasons/${year}/races/${rnd}/sprint-stints`),
   driverStandings: (year: number) =>
     getJSON<DriverStandings>(`/seasons/${year}/standings/drivers`),
+  constructorStandings: (year: number) =>
+    getJSON<ConstructorStandings>(`/seasons/${year}/standings/constructors`),
   qualifying: (year: number, rnd: number) =>
     getJSON<Qualifying[]>(`/seasons/${year}/races/${rnd}/qualifying`),
 };

@@ -14,6 +14,9 @@ from sqlmodel import Session, select
 
 from f1data.api.deps import SessionDep
 from f1data.api.schemas import (
+    ConstructorStandingLine,
+    ConstructorStandingPoint,
+    ConstructorStandingsOut,
     DriverStandingLine,
     DriverStandingPoint,
     DriverStandingsOut,
@@ -31,6 +34,13 @@ def driver_standings(year: int, session: SessionDep) -> DriverStandingsOut:
     rows = _fetch_points_rows(session, year)
     colours = _fetch_constructor_colours(session, year)
     return _build_driver_standings(rows, colours)
+
+
+@router.get("/constructors", response_model=ConstructorStandingsOut)
+def constructor_standings(year: int, session: SessionDep) -> ConstructorStandingsOut:
+    rows = _fetch_points_rows(session, year)
+    colours = _fetch_constructor_colours(session, year)
+    return _build_constructor_standings(rows, colours)
 
 
 def _fetch_points_rows(session: Session, year: int) -> list[dict]:
@@ -135,3 +145,35 @@ def _build_driver_standings(rows: list[dict], colours: dict[str, str] | None = N
     # sort lines by final total, highest first (championship order)
     lines.sort(key=lambda line: line.total, reverse=True)
     return DriverStandingsOut(rounds=rounds, lines=lines)
+
+
+def _build_constructor_standings(rows: list[dict], colours: dict[str, str] | None = None) -> ConstructorStandingsOut:
+    """Sum all drivers' points per constructor per round, then accumulate."""
+    colours = colours or {}
+    rounds = sorted({r["round"] for r in rows})
+
+    constructor_to_round_pts: dict[str, dict[int, float]] = cl.defaultdict(lambda: cl.defaultdict(float))
+    constructor_name: dict[str, str] = {}
+    for row in rows:
+        constructor_ref = row["constructor_ref"]
+        constructor_to_round_pts[constructor_ref][row["round"]] += row["points"]
+        constructor_name.setdefault(constructor_ref, row["constructor_name"])
+
+    lines: list[ConstructorStandingLine] = []
+    for ref, name in constructor_name.items():
+        running = 0.0
+        series: list[ConstructorStandingPoint] = []
+        for rnd in rounds:
+            running += constructor_to_round_pts[ref].get(rnd, 0.0)
+            series.append(ConstructorStandingPoint(round=rnd, cumulative_points=running))
+
+        lines.append(ConstructorStandingLine(
+            constructor_ref=ref,
+            constructor_name=name,
+            colour=colours.get(ref),
+            points=series,
+            total=running,
+        ))
+
+    lines.sort(key=lambda line: line.total, reverse=True)
+    return ConstructorStandingsOut(rounds=rounds, lines=lines)

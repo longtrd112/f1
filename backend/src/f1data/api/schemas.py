@@ -85,3 +85,22 @@ class DriverStandingLine(BaseModel):
 class DriverStandingsOut(BaseModel):
     rounds: list[int]  # the rounds present, in order (x-axis)
     lines: list[DriverStandingLine]
+
+
+# Constructor championship progression: cumulative points per team.
+class ConstructorStandingPoint(BaseModel):
+    round: int
+    cumulative_points: float
+
+
+class ConstructorStandingLine(BaseModel):
+    constructor_ref: str
+    constructor_name: str
+    colour: str | None
+    points: list[ConstructorStandingPoint]
+    total: float
+
+
+class ConstructorStandingsOut(BaseModel):
+    rounds: list[int]
+    lines: list[ConstructorStandingLine]

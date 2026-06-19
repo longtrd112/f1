@@ -288,3 +288,6 @@ body {
 .standings-marker { opacity: 0; transition: opacity 0.1s; }
 .standings-line:hover .standings-marker { opacity: 1; }
 .standings-line:hover polyline { stroke-width: 3; }
+
+/* Standings sub-toggle (Drivers / Constructors) */
+.standings-subtoggle { margin-bottom: 0.8rem; }

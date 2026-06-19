@@ -5,6 +5,7 @@ import { SeasonSelector } from "./components/SeasonSelector.tsx";
 import { RaceCalendar } from "./components/RaceCalendar.tsx";
 import { RaceSessions } from "./components/RaceSessions.tsx";
 import { StandingsChart } from "./components/StandingsChart.tsx";
+import { ConstructorStandingsChart } from "./components/ConstructorStandingsChart.tsx";
 
 type SeasonView = "races" | "standings";
 
@@ -13,6 +14,8 @@ export function App() {
   const [year, setYear] = useState<number | null>(null);
   const [rnd, setRound] = useState<number | null>(null);
   const [view, setView] = useState<SeasonView>("races");
+  const [standingsKind, setStandingsKind] =
+    useState<"drivers" | "constructors">("drivers");
 
   // Default to the most recent season once the list arrives.
   const activeYear = year ?? seasons?.[0]?.year ?? null;
@@ -58,7 +61,31 @@ export function App() {
       </div>
 
       {view === "standings" && activeYear != null ? (
-        <StandingsChart year={activeYear} />
+        <div className="standings-wrap">
+          <div className="season-view-toggle standings-subtoggle" role="tablist">
+            <button
+              role="tab"
+              aria-selected={standingsKind === "drivers"}
+              className={`mode-btn${standingsKind === "drivers" ? " mode-btn--active" : ""}`}
+              onClick={() => setStandingsKind("drivers")}
+            >
+              Drivers
+            </button>
+            <button
+              role="tab"
+              aria-selected={standingsKind === "constructors"}
+              className={`mode-btn${standingsKind === "constructors" ? " mode-btn--active" : ""}`}
+              onClick={() => setStandingsKind("constructors")}
+            >
+              Constructors
+            </button>
+          </div>
+          {standingsKind === "drivers" ? (
+            <StandingsChart year={activeYear} />
+          ) : (
+            <ConstructorStandingsChart year={activeYear} />
+          )}
+        </div>
       ) : (
         <div className="layout">
           {activeYear != null && (
