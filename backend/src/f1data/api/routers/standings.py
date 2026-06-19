@@ -29,7 +29,8 @@ POINTS_SESSION_TYPES = ("race", "sprint")
 @router.get("/drivers", response_model=DriverStandingsOut)
 def driver_standings(year: int, session: SessionDep) -> DriverStandingsOut:
     rows = _fetch_points_rows(session, year)
-    return _build_driver_standings(rows)
+    colours = _fetch_constructor_colours(session, year)
+    return _build_driver_standings(rows, colours)
 
 
 def _fetch_points_rows(session: Session, year: int) -> list[dict]:
@@ -70,7 +71,22 @@ def _fetch_points_rows(session: Session, year: int) -> list[dict]:
     ]
 
 
-def _build_driver_standings(rows: list[dict]) -> DriverStandingsOut:
+def _fetch_constructor_colours(session: Session, year: int) -> dict[str, str]:
+    """constructor_ref -> colour (hex, no #) for the season, if ingested."""
+    statement = (
+        select(tables.Constructor.constructor_ref, tables.ConstructorColour.colour)
+        .join(
+            tables.ConstructorColour,
+            tables.ConstructorColour.constructor_id
+            == tables.Constructor.constructor_id,
+        )
+        .where(tables.ConstructorColour.season_year == year)
+    )
+    return {ref: colour for ref, colour in session.exec(statement)}
+
+
+def _build_driver_standings(rows: list[dict], colours: dict[str, str] | None = None) -> DriverStandingsOut:
+    colours = colours or {}
     rounds = sorted({r["round"] for r in rows})
 
     # points[driver_id][round] = points scored that round (race + sprint summed)
@@ -110,6 +126,7 @@ def _build_driver_standings(rows: list[dict]) -> DriverStandingsOut:
             driver_name=info["driver_name"],
             constructor_ref=info["constructor_ref"],
             constructor_name=info["constructor_name"],
+            colour=colours.get(info["constructor_ref"]),
             teammate_order=teammate_order[driver_id],
             points=series,
             total=running,

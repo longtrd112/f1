@@ -217,6 +217,14 @@ def upsert_driver_number(session: Session, driver_number_map: dict):
     )
 
 
+def upsert_constructor_colour(session: Session, constructor_colour: dict):
+    _upsert_no_returning(
+        session, tables.ConstructorColour, constructor_colour,
+        conflict_keys=["season_year", "constructor_id"],
+        update_keys=["colour", "team_name"],
+    )
+
+
 def upsert_stint(session: Session, openf1_row: dict):
     _upsert_no_returning(
         session, tables.Stint, openf1_row,

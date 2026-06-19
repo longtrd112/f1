@@ -74,8 +74,9 @@ class DriverStandingPoint(BaseModel):
 class DriverStandingLine(BaseModel):
     driver_code: str | None
     driver_name: str
-    constructor_ref: str  # for the team-color lookup
+    constructor_ref: str  # for the team-colour lookup
     constructor_name: str
+    colour: str | None  # hex (no #) from OpenF1, None if not ingested
     teammate_order: int  # 0 = first driver in team (solid line), 1 = second (dashed), ...
     points: list[DriverStandingPoint]
     total: float

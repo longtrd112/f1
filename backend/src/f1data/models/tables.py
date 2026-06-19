@@ -12,6 +12,7 @@ __all__ = [
     "Race",
     "Session",
     "DriverNumberMap",
+    "ConstructorColour",
     "Result",
     "QualifyingResult",
     "PitStop",
@@ -108,6 +109,17 @@ class DriverNumberMap(SQLModel, table=True):
     season_year: int = Field(foreign_key="season.year", primary_key=True)
     driver_number: int = Field(primary_key=True)  # from OpenF1
     driver_id: int = Field(foreign_key="driver.driver_id")  # created from Jolpica
+
+
+class ConstructorColour(SQLModel, table=True):
+    # Team colour is per-constructor PER SEASON (liveries change year to year),
+    # sourced from OpenF1's team_colour. Mirrors the driver_number_map pattern.
+    __tablename__ = "constructor_colour"
+
+    season_year: int = Field(foreign_key="season.year", primary_key=True)
+    constructor_id: int = Field(foreign_key="constructor.constructor_id", primary_key=True)
+    colour: str  # hex without '#', e.g. '3671C6' (OpenF1 format)
+    team_name: str | None = None  # OpenF1's team_name, for reference
 
 
 class Result(SQLModel, table=True):  # main race

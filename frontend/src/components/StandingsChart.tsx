@@ -20,6 +20,11 @@ export function StandingsChart({ year }: Props) {
   if (!data || data.rounds.length === 0 || data.lines.length === 0)
     return <p className="notice">No standings data for {year} yet.</p>;
 
+  // Resolve a line's colour: prefer the API value (OpenF1 team_colour, hex without '#'),
+  // falling back to the hardcoded map for seasons whose colours haven't been ingested yet.
+  const lineColor = (line: DriverStandingLine): string =>
+    line.colour ? `#${line.colour}` : teamColor(line.constructor_ref);
+
   const W = 900;
   const H = 460;
   const padL = 44; // y-axis labels
@@ -83,9 +88,9 @@ export function StandingsChart({ year }: Props) {
           </text>
         ))}
 
-        {/* one group per driver: the visible line, a wide invisible hover target over it,
-            and a marker at each round (the reliable hover target).
-            Native <title> shows the driver code + points on hover. */}
+        {/* one group per driver: the visible line, a wide invisible hover
+            target over it, and a marker at each round (the reliable hover
+            target). Native <title> shows the driver code + points on hover. */}
         {data.lines.map((line) => {
           const coords = line.points.map((p) => ({
             x: xFor(rounds.indexOf(p.round)),
@@ -95,7 +100,7 @@ export function StandingsChart({ year }: Props) {
           }));
           const polyPoints = coords.map((c) => `${c.x},${c.y}`).join(" ");
           const label = line.driver_code ?? line.driver_name;
-          const color = teamColor(line.constructor_ref);
+          const color = lineColor(line);
           return (
             <g key={line.driver_name} className="standings-line">
               <polyline
@@ -145,7 +150,7 @@ function StandingsLegend({ lines }: { lines: DriverStandingLine[] }) {
           <span
             className="standings-legend__swatch"
             style={{
-              background: teamColor(line.constructor_ref),
+              background: line.colour ? `#${line.colour}` : teamColor(line.constructor_ref),
               // mirror the dashed/solid cue with a border style hint
               opacity: line.teammate_order === 0 ? 1 : 0.6,
             }}

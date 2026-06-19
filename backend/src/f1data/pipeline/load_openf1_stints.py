@@ -48,12 +48,24 @@ def load_openf1_stints_for_session(
     for row in rows:
         upserts.upsert_stint(session, row)
 
+    # capture per-season team colours from the same OpenF1 drivers payload
+    driver_id_to_constructor_id = _fetch_driver_constructor_map(
+        session, season_year
+    )
+    colour_rows = tf.build_constructor_colours(
+        season_year, openf1_drivers, driver_number_to_id,
+        driver_id_to_constructor_id,
+    )
+    for colour_row in colour_rows:
+        upserts.upsert_constructor_colour(session, colour_row)
+
     upserts.set_session_openf1_key(session, jolpica_session_id, openf1_session_key)
 
     return {
         "mapped_drivers": len(map_rows),
         "stints": len(rows),
         "unresolved_stints": unresolved,
+        "constructor_colours": len(colour_rows),
     }
 
 
@@ -76,3 +88,26 @@ def _fetch_driver_number_to_id(session: Session, season_year: int) -> dict[int, 
         tables.DriverNumberMap.driver_number, tables.DriverNumberMap.driver_id
     ).where(tables.DriverNumberMap.season_year == season_year)
     return {number: driver_id for number, driver_id in session.exec(statement).all()}
+
+
+def _fetch_driver_constructor_map(
+    session: Session, season_year: int
+) -> dict[int, int]:
+    """
+    driver_id -> constructor_id for a season, from race results.
+    A driver maps to the constructor they raced for. If a driver changed teams mid-season (rare),
+    the last result row wins; colour is cosmetic so this is acceptable.
+    """
+    statement = (
+        select(tables.Result.driver_id, tables.Result.constructor_id)
+        .join(tables.Session, tables.Session.session_id == tables.Result.session_id)
+        .join(tables.Race, tables.Race.race_id == tables.Session.race_id)
+        .where(
+            tables.Race.season_year == season_year,
+            tables.Session.session_type == "race",
+        )
+    )
+    return {
+        driver_id: constructor_id
+        for driver_id, constructor_id in session.exec(statement)
+    }

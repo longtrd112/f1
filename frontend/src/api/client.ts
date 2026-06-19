@@ -61,6 +61,7 @@ export interface DriverStandingLine {
   driver_name: string;
   constructor_ref: string;
   constructor_name: string;
+  colour: string | null;
   teammate_order: number;
   points: DriverStandingPoint[];
   total: number;

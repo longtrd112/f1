@@ -6,7 +6,7 @@ Fallback: (first_name, last_name) match when the code is missing.
 """
 from __future__ import annotations
 
-__all__ = ["build_driver_number_map"]
+__all__ = ["build_driver_number_map", "build_constructor_colours"]
 
 
 def build_driver_number_map(
@@ -58,3 +58,39 @@ def build_driver_number_map(
 
 def _norm(s: str | None) -> str:
     return (s or "").strip().lower()
+
+
+def build_constructor_colours(
+    season_year: int,
+    openf1_drivers: list[dict],
+    driver_number_to_id: dict[int, int],
+    driver_id_to_constructor_id: dict[int, int],
+) -> list[dict]:
+    """
+    Produce unique {season_year, constructor_id, colour, team_name} rows.
+
+    OpenF1 reports team_colour per driver (per session), we resolve it to a constructor THROUGH the driver:
+    driver_number -> driver_id (existing map) -> constructor_id (from the season's results).
+    Drivers who can't resolve or with no colour are skipped.
+    """
+    seen: set[int] = set()
+    rows: list[dict] = []
+    for driver in openf1_drivers:
+        number = driver.get("driver_number")
+        colour = driver.get("team_colour")
+        if number is None or not colour:
+            continue
+        driver_id = driver_number_to_id.get(int(number))
+        if driver_id is None:
+            continue
+        constructor_id = driver_id_to_constructor_id.get(driver_id)
+        if constructor_id is None or constructor_id in seen:
+            continue
+        rows.append({
+            "season_year": season_year,
+            "constructor_id": constructor_id,
+            "colour": str(colour).lstrip("#").upper(),
+            "team_name": driver.get("team_name"),
+        })
+        seen.add(constructor_id)
+    return rows
